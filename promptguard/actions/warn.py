@@ -1,0 +1,18 @@
+from promptguard.actions.report import findings_table
+from promptguard.core.interfaces import PROMPT, WARN, Action
+
+
+class WarnAction(Action):
+    name = "warn"
+    verdicts = (WARN,)
+
+    def apply(self, event, decision, outcome):
+        if event.direction == PROMPT and decision.reason == "acknowledged":
+            head = "[PromptGuard] 사용자 승인으로 개인정보 %d건이 포함된 프롬프트를 전송합니다 (감사 로그 기록)."
+        elif event.direction == PROMPT:
+            head = "[PromptGuard] 프롬프트에 개인정보 %d건이 포함되어 있습니다 (정책: 경고 후 전송)."
+        else:
+            head = "[PromptGuard] 모델 응답에 개인정보/비밀값으로 보이는 값 %d건이 있습니다. 공유하거나 붙여넣기 전에 확인하세요."
+        outcome.user_message = "\n".join([head % len(decision.findings),
+                                          findings_table(event, decision.findings)])
+        return outcome

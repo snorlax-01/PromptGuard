@@ -1,0 +1,31 @@
+{
+  "version": 1,
+  "fail_mode": "closed",
+  "ack_marker": "[pii-ok]",
+  "detectors": {
+    "regex_pii": {"enabled": true, "types": {"EMAIL": true, "PHONE": true, "RRN": true, "CARD": true}},
+    "secrets": {"enabled": true}
+  },
+  "allowlist": {
+    "values": [],
+    "email_domains": []
+  },
+  "policy": {
+    "type": "rules",
+    "prompt": {
+      "on_detect": "block",
+      "by_type": {"SECRET": "block", "RRN": "block", "CARD": "block"}
+    },
+    "response": {
+      "on_detect": "ignore",
+      "by_type": {}
+    }
+  },
+  "actions": ["block", "warn"],
+  "action_options": {},
+  "audit": {
+    "sinks": [{"type": "jsonl", "path": "audit.jsonl", "enabled": true}]
+  },
+  "plugins": [],
+  "plugin_paths": []
+}

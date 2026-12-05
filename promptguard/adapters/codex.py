@@ -36,7 +36,7 @@ class CodexAdapter(ClaudeAdapter):
         root = common.package_root(self.executable, "codex")
         supported = None
         if root:
-            binaries = common.walk_files(root, min_size=5 << 20, name_contains=common.platform_tag())
+            binaries = common.walk_files(root, min_size=5 << 20, path_contains=common.platform_tag())
             supported = common.files_contain(binaries, b"UserPromptSubmit")
         notes = []
         if supported is False:

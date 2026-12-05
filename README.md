@@ -38,6 +38,8 @@ bin/promptguard uninstall --cli all --scope all --apply        # 제거 (전체 
 
 ## 무엇을 탐지하나
 
+> 차단 범위·실측 예시·검사하지 않는 경로·실패 시 동작은 [docs/BLOCKING.md](docs/BLOCKING.md)에 정리돼 있습니다.
+
 | 유형 | 방식 | 기본 정책 (프롬프트) |
 |---|---|---|
 | EMAIL | 정규식 | 차단 |
@@ -65,7 +67,7 @@ posthook은 v0.2의 가명 토큰 복원을 위해 설치만 해 둡니다. 조�
 |---|---|---|---|
 | Claude Code | `UserPromptSubmit` → exit 2로 차단 | `Stop` (기본 비활성) | 실제 CLI로 검증 (2.1.x) |
 | Gemini CLI | `BeforeAgent` → `deny` | `AfterAgent` (기본 비활성) | 0.58 설치본 소스 기준으로 입출력 확인, 서브프로세스 테스트 |
-| Codex | `UserPromptSubmit` (Claude 호환 가정) | `Stop` | **미검증**. 0.39는 hook이 없어 업그레이드 필요 |
+| Codex | `UserPromptSubmit` (Claude 호환 가정) | `Stop` | 0.174에서 hook 기능 확인 (doctor). 입출력 **스키마는 미검증**, 0.39 등 구버전은 hook 없음 |
 
 ## 구조 — 프레임워크
 

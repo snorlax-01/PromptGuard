@@ -54,14 +54,15 @@ def files_contain(paths, needle: bytes):
     return False
 
 
-def walk_files(root, suffixes=(), min_size=0, name_contains=None):
+def walk_files(root, suffixes=(), min_size=0, path_contains=None):
     for dirpath, _, names in os.walk(root):
         for name in names:
             if suffixes and not name.endswith(suffixes):
                 continue
-            if name_contains and name_contains not in name:
-                continue
             path = os.path.join(dirpath, name)
+            # Platform tags live in directory names (e.g. .../codex-darwin-arm64/.../bin/codex).
+            if path_contains and path_contains not in os.path.relpath(path, root):
+                continue
             try:
                 if os.path.getsize(path) >= min_size:
                     yield path

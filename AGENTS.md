@@ -1,7 +1,7 @@
 # AGENTS.md — PromptGuard 설치·설정 플레이북 (AI 에이전트용)
 
 이 문서는 Claude Code / Gemini CLI / Codex 안의 AI 에이전트가 **이 저장소를 파악하고, 사용자를 인터뷰한 뒤,
-PromptGuard를 설치·설정·검증**하기 위한 절차다. 사람용 개요는 `README.md`를 본다.
+PromptGuard를 설치·설정·검증**하기 위한 절차다. 사람용 개요는 `README.md`, 차단 수준(무엇을 막고 무엇을 못 막는지)은 `docs/BLOCKING.md`를 본다.
 
 PromptGuard는 사용자가 LLM CLI에 입력한 프롬프트가 외부로 나가기 전에 **prehook**으로 개인정보·등록 비밀값을 검사해
 차단하는 프레임워크다. **posthook**은 v0.1에서 기본 비활성(`response.on_detect: ignore`)이며 v0.2 복원 단계를 위해 설치만 해 둔다. 외부 의존성 없이 Python 3.9+ 표준 라이브러리만 쓴다.
@@ -85,6 +85,9 @@ bin/promptguard install ... --apply                                             
 - 설치 후 `bin/promptguard doctor`에서 해당 범위가 `on`인지 확인한다.
 
 ## 5. 검증 (합성 데이터만)
+
+설치를 마치면 `docs/BLOCKING.md` §1·§4를 근거로 "무엇을 막고 무엇은 막지 못하는지"를 사용자에게 짧게 설명한다.
+
 
 ```bash
 # 단위·계약·hook 서브프로세스 테스트

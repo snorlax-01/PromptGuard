@@ -81,5 +81,21 @@ class InstallerTest(unittest.TestCase):
         self.assertTrue(os.path.isabs(command.split()[0].strip("'")))
 
 
+class WalkFilesTest(unittest.TestCase):
+    def test_platform_tag_matches_directory_not_only_file_name(self):
+        from promptguard.adapters import common
+        tmp = TempHome()
+        try:
+            d = os.path.join(tmp.path, "node_modules", "codex-darwin-arm64", "bin")
+            os.makedirs(d)
+            with open(os.path.join(d, "codex"), "wb") as f:
+                f.write(b"x" * 10 + b"UserPromptSubmit")
+            found = list(common.walk_files(tmp.path, path_contains="darwin"))
+            self.assertEqual([os.path.basename(p) for p in found], ["codex"])
+            self.assertTrue(common.files_contain(found, b"UserPromptSubmit"))
+        finally:
+            tmp.cleanup()
+
+
 if __name__ == "__main__":
     unittest.main()

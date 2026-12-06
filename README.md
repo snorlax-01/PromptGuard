@@ -15,8 +15,30 @@ LLM CLI(Claude Code · Gemini CLI · Codex)에서 **개인정보와 개인 비�
 
 ## 설치 (AI에게 맡기기)
 
-이 폴더에서 CLI를 열고 다음과 같이 요청하세요. 에이전트가 [AGENTS.md](AGENTS.md) 플레이북에 따라 환경을 진단하고,
-필요한 것만 묻고, 설정 변경 내용(diff)을 보여준 뒤 설치하고 검증합니다.
+에이전트가 [AGENTS.md](AGENTS.md) 플레이북에 따라 환경을 진단하고, 필요한 것만 묻고,
+설정 변경 내용(diff)을 보여준 뒤 승인을 받아 설치하고 검증합니다. 준비물: git, Python 3.9 이상, 사용할 LLM CLI.
+
+### clone부터 한 번에
+
+설치된 hook은 이 저장소의 **절대경로**를 가리킵니다. 그래서 `~/Downloads`나 임시 폴더가 아니라 지우지 않을 위치에 받으세요.
+
+```bash
+git clone https://github.com/musangk/PromptGuard.git ~/PromptGuard
+# 비공개 저장소라 인증 오류가 나면: gh repo clone musangk/PromptGuard ~/PromptGuard
+cd ~/PromptGuard
+```
+
+이어서 사용할 CLI 하나로 설치를 시작합니다. 세 명령 모두 첫 요청을 보낸 뒤 대화형으로 이어집니다.
+
+```bash
+claude "PromptGuard 설치해줘"                        # Claude Code
+gemini -i "PromptGuard 설치해줘"                     # Gemini CLI
+codex "AGENTS.md 보고 PromptGuard 설치해줘"          # Codex
+```
+
+### 이미 받아 둔 경우
+
+저장소 폴더에서 CLI를 열고 다음과 같이 요청하세요.
 
 | CLI | 시작 방법 |
 |---|---|
@@ -25,6 +47,8 @@ LLM CLI(Claude Code · Gemini CLI · Codex)에서 **개인정보와 개인 비�
 | Codex | "AGENTS.md 보고 PromptGuard 설치해줘" |
 
 ## 설치 (직접)
+
+위 "clone부터 한 번에"의 `git clone`과 `cd`까지 실행한 뒤 진행합니다.
 
 ```bash
 bin/promptguard doctor                                         # 환경 진단

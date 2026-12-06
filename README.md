@@ -21,24 +21,23 @@ LLM CLI(Claude Code · Gemini CLI · Codex)에서 **개인정보와 개인 비�
 폴더는 어디든 상관없습니다. project 범위로 설치하면 대화를 시작한 그 폴더에 설치됩니다.
 
 ```text
-다음 문서의 안내를 따라 PromptGuard를 설치·설정해줘:
-https://raw.githubusercontent.com/musangk/PromptGuard/main/docs/guide/installation.md
-(열리지 않으면 `gh api repos/musangk/PromptGuard/contents/docs/guide/installation.md -H "Accept: application/vnd.github.raw"`로 받아)
+PromptGuard를 설치·설정해줘.
+아래 명령으로 설치 가이드를 원문 그대로 받아서 "For LLM Agents"의 Step 0부터 순서대로 따라.
+요약 도구(WebFetch 등)로 읽지 마. 요약하면 승인·dry-run 같은 필수 규칙이 빠져.
+
+curl -fsSL https://raw.githubusercontent.com/snorlax-01/PromptGuard/main/docs/guide/installation.md
 ```
 
 에이전트는 저장소를 `~/PromptGuard`에 받고, 환경을 진단하고, 필요한 것만 묻고, 설정 변경 내용(diff)을 보여준 뒤
 승인을 받아 설치하고 검증합니다. 준비물: git, Python 3.9 이상, 사용할 LLM CLI.
 직접 설치할 수도 있지만 범위·백업·검증 단계를 빠뜨리기 쉬우므로 에이전트에게 맡기길 권합니다.
 
-> 저장소가 비공개인 동안에는 raw URL이 404를 반환합니다. 괄호 안의 `gh api` 명령(GitHub CLI 로그인 필요)으로 받게 됩니다.
-
 ### For LLM Agents
 
-설치 가이드를 원문 그대로 받아 Step 0부터 따르세요. 요약 도구로 읽지 마세요.
+설치 가이드를 `curl`로 원문 그대로 받아 Step 0부터 따르세요. 요약 도구로 읽지 마세요.
 
 ```bash
-curl -fsSL https://raw.githubusercontent.com/musangk/PromptGuard/main/docs/guide/installation.md \
-  || gh api repos/musangk/PromptGuard/contents/docs/guide/installation.md -H "Accept: application/vnd.github.raw"
+curl -fsSL https://raw.githubusercontent.com/snorlax-01/PromptGuard/main/docs/guide/installation.md
 ```
 
 ### 이미 받아 둔 경우
@@ -48,7 +47,7 @@ curl -fsSL https://raw.githubusercontent.com/musangk/PromptGuard/main/docs/guide
 ## 설치 (직접)
 
 ```bash
-git clone https://github.com/musangk/PromptGuard.git ~/PromptGuard   # 인증 오류 시: gh repo clone musangk/PromptGuard ~/PromptGuard
+git clone https://github.com/snorlax-01/PromptGuard.git ~/PromptGuard
 cd ~/PromptGuard
 bin/promptguard doctor                                         # 환경 진단
 bin/promptguard install --cli all --scope user                 # 변경 내용 미리보기 (dry-run)

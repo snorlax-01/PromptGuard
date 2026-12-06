@@ -6,9 +6,11 @@
 에이전트가 저장소를 받고, 필요한 것만 묻고, 설정 변경 내용을 보여준 뒤 승인을 받아 설치하고 검증합니다.
 
 ```text
-다음 문서의 안내를 따라 PromptGuard를 설치·설정해줘:
-https://raw.githubusercontent.com/musangk/PromptGuard/main/docs/guide/installation.md
-(열리지 않으면 `gh api repos/musangk/PromptGuard/contents/docs/guide/installation.md -H "Accept: application/vnd.github.raw"`로 받아)
+PromptGuard를 설치·설정해줘.
+아래 명령으로 설치 가이드를 원문 그대로 받아서 "For LLM Agents"의 Step 0부터 순서대로 따라.
+요약 도구(WebFetch 등)로 읽지 마. 요약하면 승인·dry-run 같은 필수 규칙이 빠져.
+
+curl -fsSL https://raw.githubusercontent.com/snorlax-01/PromptGuard/main/docs/guide/installation.md
 ```
 
 직접 설치하려면 README의 "설치 (직접)"을 보세요. 사람이 하면 범위·백업·검증 단계를 빠뜨리기 쉬우므로 에이전트에게 맡기길 권합니다.
@@ -17,7 +19,7 @@ https://raw.githubusercontent.com/musangk/PromptGuard/main/docs/guide/installati
 
 ## For LLM Agents
 
-> **중요:** 이 문서와 `AGENTS.md`는 요약 도구로 읽지 말고 `curl` 또는 `gh api`로 **원문 그대로** 읽어라.
+> **중요:** 이 문서와 `AGENTS.md`는 요약 도구로 읽지 말고 `curl`(clone한 뒤에는 로컬 파일)로 **원문 그대로** 읽어라.
 > 요약하면 승인·dry-run 같은 필수 규칙이 빠진다.
 
 PromptGuard는 Claude Code / Gemini CLI / Codex의 prehook에서 개인정보·등록 비밀값이 든 프롬프트를 모델 호출 전에 차단하는
@@ -34,8 +36,7 @@ START_DIR="$PWD"
 if [ -d ~/PromptGuard/.git ]; then
   git -C ~/PromptGuard pull --ff-only
 else
-  git clone https://github.com/musangk/PromptGuard.git ~/PromptGuard \
-    || gh repo clone musangk/PromptGuard ~/PromptGuard     # 비공개 저장소 인증 오류 시
+  git clone https://github.com/snorlax-01/PromptGuard.git ~/PromptGuard
 fi
 ```
 

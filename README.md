@@ -18,23 +18,26 @@ LLM CLI(Claude Code · Gemini CLI · Codex)에서 **개인정보와 개인 비�
 에이전트가 [AGENTS.md](AGENTS.md) 플레이북에 따라 환경을 진단하고, 필요한 것만 묻고,
 설정 변경 내용(diff)을 보여준 뒤 승인을 받아 설치하고 검증합니다. 준비물: git, Python 3.9 이상, 사용할 LLM CLI.
 
-### clone부터 한 번에
+### clone부터 AI에게 맡기기 (프롬프트 복사)
 
-설치된 hook은 이 저장소의 **절대경로**를 가리킵니다. 그래서 `~/Downloads`나 임시 폴더가 아니라 지우지 않을 위치에 받으세요.
+아무 폴더에서나 `claude`, `gemini`, `codex` 중 하나를 열고 아래 프롬프트를 그대로 붙여넣으세요.
+AI가 저장소를 받고, 설치 플레이북을 읽고, 그 절차대로 설치를 진행합니다.
 
-```bash
-git clone https://github.com/musangk/PromptGuard.git ~/PromptGuard
-# 비공개 저장소라 인증 오류가 나면: gh repo clone musangk/PromptGuard ~/PromptGuard
-cd ~/PromptGuard
+```text
+PromptGuard(https://github.com/musangk/PromptGuard)를 clone해서 설치해줘.
+
+1. ~/PromptGuard 에 clone해. 이미 있으면 git pull로 최신화해.
+   비공개 저장소라 git clone이 인증 오류를 내면 `gh repo clone musangk/PromptGuard ~/PromptGuard`로 받아.
+   다른 위치로 옮기거나 지우지 마. 설치된 hook이 이 경로를 가리키기 때문이야.
+2. ~/PromptGuard/AGENTS.md를 끝까지 읽고, 0단계 절대 규칙부터 6단계 보고까지 그 순서 그대로 따라.
+   진단으로 알 수 없는 것만 한 번에 묶어서 물어보고, 설정 파일은 dry-run diff를 보여준 뒤 내 승인을 받고 적용해.
+3. 명령은 ~/PromptGuard/bin/promptguard로 실행해.
+   project 범위로 설치한다면 대상 폴더는 지금 이 대화를 시작한 폴더야 (--project-dir).
+4. 끝나면 docs/BLOCKING.md를 근거로 무엇이 막히고 무엇은 막히지 않는지 짧게 설명해 줘.
 ```
 
-이어서 사용할 CLI 하나로 설치를 시작합니다. 세 명령 모두 첫 요청을 보낸 뒤 대화형으로 이어집니다.
-
-```bash
-claude "PromptGuard 설치해줘"                        # Claude Code
-gemini -i "PromptGuard 설치해줘"                     # Gemini CLI
-codex "AGENTS.md 보고 PromptGuard 설치해줘"          # Codex
-```
+- 받는 위치를 `~/PromptGuard`로 고정한 이유: 설치된 hook이 이 저장소의 **절대경로**를 실행합니다. 저장소를 옮기거나 지우면 hook이 깨집니다 (§삭제 참고).
+- AI는 clone할 때 git·네트워크 명령 실행 허락을 요청합니다.
 
 ### 이미 받아 둔 경우
 
@@ -48,9 +51,9 @@ codex "AGENTS.md 보고 PromptGuard 설치해줘"          # Codex
 
 ## 설치 (직접)
 
-위 "clone부터 한 번에"의 `git clone`과 `cd`까지 실행한 뒤 진행합니다.
-
 ```bash
+git clone https://github.com/musangk/PromptGuard.git ~/PromptGuard   # 인증 오류 시: gh repo clone musangk/PromptGuard ~/PromptGuard
+cd ~/PromptGuard
 bin/promptguard doctor                                         # 환경 진단
 bin/promptguard install --cli all --scope user                 # 변경 내용 미리보기 (dry-run)
 bin/promptguard install --cli all --scope user --apply         # 적용 (기존 설정 자동 백업)

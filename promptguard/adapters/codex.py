@@ -3,7 +3,7 @@
 Assumes a Codex release with Claude-compatible command hooks (UserPromptSubmit / Stop,
 JSON on stdin, exit 2 = block). Codex 0.39 has no hooks at all. The schema and file
 location here are NOT verified against a hook-capable release: the install playbook
-(AGENTS.md, step 3) must confirm them on the installed version and fix this adapter
+(docs/guide/installation.md, Step 3) must confirm them on the installed version and fix this adapter
 if they differ.
 """
 import os

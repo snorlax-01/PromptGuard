@@ -13,41 +13,37 @@ LLM CLI(Claude Code · Gemini CLI · Codex)에서 **개인정보와 개인 비�
 
 > v0.1은 **전송 전 탐지·차단**까지입니다. 가명 처리(`<EMAIL_1>` 치환 후 전송, 응답 복원)는 [TODO.md](TODO.md)에 있습니다.
 
-## 설치 (AI에게 맡기기)
+## 설치
 
-에이전트가 [AGENTS.md](AGENTS.md) 플레이북에 따라 환경을 진단하고, 필요한 것만 묻고,
-설정 변경 내용(diff)을 보여준 뒤 승인을 받아 설치하고 검증합니다. 준비물: git, Python 3.9 이상, 사용할 LLM CLI.
+### For Humans
 
-### clone부터 AI에게 맡기기 (프롬프트 복사)
-
-아무 폴더에서나 `claude`, `gemini`, `codex` 중 하나를 열고 아래 프롬프트를 그대로 붙여넣으세요.
-AI가 저장소를 받고, 설치 플레이북을 읽고, 그 절차대로 설치를 진행합니다.
+사용 중인 LLM 에이전트(Claude Code, Gemini CLI, Codex 등)에 아래 프롬프트를 그대로 붙여넣으세요.
+폴더는 어디든 상관없습니다. project 범위로 설치하면 대화를 시작한 그 폴더에 설치됩니다.
 
 ```text
-PromptGuard(https://github.com/musangk/PromptGuard)를 clone해서 설치해줘.
-
-1. ~/PromptGuard 에 clone해. 이미 있으면 git pull로 최신화해.
-   비공개 저장소라 git clone이 인증 오류를 내면 `gh repo clone musangk/PromptGuard ~/PromptGuard`로 받아.
-   다른 위치로 옮기거나 지우지 마. 설치된 hook이 이 경로를 가리키기 때문이야.
-2. ~/PromptGuard/AGENTS.md를 끝까지 읽고, 0단계 절대 규칙부터 6단계 보고까지 그 순서 그대로 따라.
-   진단으로 알 수 없는 것만 한 번에 묶어서 물어보고, 설정 파일은 dry-run diff를 보여준 뒤 내 승인을 받고 적용해.
-3. 명령은 ~/PromptGuard/bin/promptguard로 실행해.
-   project 범위로 설치한다면 대상 폴더는 지금 이 대화를 시작한 폴더야 (--project-dir).
-4. 끝나면 docs/BLOCKING.md를 근거로 무엇이 막히고 무엇은 막히지 않는지 짧게 설명해 줘.
+다음 문서의 안내를 따라 PromptGuard를 설치·설정해줘:
+https://raw.githubusercontent.com/musangk/PromptGuard/main/docs/guide/installation.md
+(열리지 않으면 `gh api repos/musangk/PromptGuard/contents/docs/guide/installation.md -H "Accept: application/vnd.github.raw"`로 받아)
 ```
 
-- 받는 위치를 `~/PromptGuard`로 고정한 이유: 설치된 hook이 이 저장소의 **절대경로**를 실행합니다. 저장소를 옮기거나 지우면 hook이 깨집니다 (§삭제 참고).
-- AI는 clone할 때 git·네트워크 명령 실행 허락을 요청합니다.
+에이전트는 저장소를 `~/PromptGuard`에 받고, 환경을 진단하고, 필요한 것만 묻고, 설정 변경 내용(diff)을 보여준 뒤
+승인을 받아 설치하고 검증합니다. 준비물: git, Python 3.9 이상, 사용할 LLM CLI.
+직접 설치할 수도 있지만 범위·백업·검증 단계를 빠뜨리기 쉬우므로 에이전트에게 맡기길 권합니다.
+
+> 저장소가 비공개인 동안에는 raw URL이 404를 반환합니다. 괄호 안의 `gh api` 명령(GitHub CLI 로그인 필요)으로 받게 됩니다.
+
+### For LLM Agents
+
+설치 가이드를 원문 그대로 받아 Step 0부터 따르세요. 요약 도구로 읽지 마세요.
+
+```bash
+curl -fsSL https://raw.githubusercontent.com/musangk/PromptGuard/main/docs/guide/installation.md \
+  || gh api repos/musangk/PromptGuard/contents/docs/guide/installation.md -H "Accept: application/vnd.github.raw"
+```
 
 ### 이미 받아 둔 경우
 
-저장소 폴더에서 CLI를 열고 다음과 같이 요청하세요.
-
-| CLI | 시작 방법 |
-|---|---|
-| Claude Code | `/promptguard-setup` 또는 "PromptGuard 설치해줘" |
-| Gemini CLI | `/promptguard-setup` 또는 "PromptGuard 설치해줘" |
-| Codex | "AGENTS.md 보고 PromptGuard 설치해줘" |
+저장소 폴더에서 CLI를 열고 `/promptguard-setup`(Claude Code, Gemini CLI)을 실행하거나 "PromptGuard 설치해줘"라고 요청하세요.
 
 ## 설치 (직접)
 

@@ -98,7 +98,7 @@ def _install_like(args, uninstall=False):
             continue
         print("[%s] %s" % (name, res["path"]))
         if not res["verified"]:
-            print("  ! 미검증 스키마: AGENTS.md 3단계로 설치된 버전과 비교한 뒤 --allow-unverified 로 적용하세요.")
+            print("  ! 미검증 스키마: docs/guide/installation.md Step 3으로 설치된 버전과 비교한 뒤 --allow-unverified 로 적용하세요.")
         for note in res["notes"]:
             print("  note: " + note)
         if not res["changed"]:

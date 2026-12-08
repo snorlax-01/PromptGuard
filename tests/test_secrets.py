@@ -4,7 +4,9 @@ import unittest
 
 from promptguard.secrets_store import SecretStore
 from tests.detectors_util import pipeline_for
-from tests.helpers import TempHome
+import json
+
+from tests.helpers import TempHome, run_hook
 
 SECRET = "Test-Secr3t!value"   # synthetic, never a real secret
 
@@ -43,6 +45,14 @@ class SecretStoreTest(unittest.TestCase):
         findings = pipeline_for(self.home.path).inspect("x " + SECRET)
         self.assertEqual([f.type for f in findings], ["SECRET"])
         self.assertNotIn(SECRET, findings[0].masked)
+
+    def test_hook_output_never_contains_secret(self):
+        proc = run_hook(self.home.path, "claude", "UserPromptSubmit", {"prompt": "비번은 %s 야" % SECRET})
+        self.assertEqual(proc.returncode, 2)
+        self.assertIn("테스트PW", proc.stderr)
+        self.assertNotIn(SECRET, proc.stderr + proc.stdout)
+        # Without this Claude Code prints "Original prompt: <the secret>" under the block message.
+        self.assertTrue(json.loads(proc.stdout)["hookSpecificOutput"]["suppressOriginalPrompt"])
 
     def test_too_short_rejected(self):
         with self.assertRaises(ValueError):

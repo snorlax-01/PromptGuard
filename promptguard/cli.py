@@ -42,6 +42,9 @@ def cmd_hook(args):
     except Exception as exc:  # noqa: BLE001 — last line of defence; run_hook already fails closed
         if args.event not in PROMPT_HOOKS:
             return 0
+        if args.cli == "claude":  # hide Claude Code's "Original prompt: ..." echo (see adapters/claude.py)
+            sys.stdout.write('{"hookSpecificOutput": {"hookEventName": "UserPromptSubmit", '
+                             '"suppressOriginalPrompt": true}}\n')
         sys.stderr.write("[PromptGuard] hook 실행 오류: %s: %s\n안전을 위해 프롬프트 전송을 차단했습니다.\n"
                          % (type(exc).__name__, exc))
         return 2

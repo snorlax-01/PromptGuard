@@ -39,6 +39,14 @@ def last_assistant_text(transcript_path):
     return "\n".join(t for t in texts if t)
 
 
+# On a blocked prompt Claude Code appends "Original prompt: <text>" to the block message,
+# which would print the very secret that was just blocked. This JSON (read on stdout even
+# with exit 2) turns that off. Exit 2 stays the blocking signal, so a hook that fails to
+# print it still blocks.
+SUPPRESS_ORIGINAL_PROMPT = json.dumps(
+    {"hookSpecificOutput": {"hookEventName": "UserPromptSubmit", "suppressOriginalPrompt": True}}) + "\n"
+
+
 class ClaudeAdapter(CliAdapter):
     name = "claude"
     executable = "claude"
@@ -61,9 +69,16 @@ class ClaudeAdapter(CliAdapter):
 
     def render(self, event, outcome):
         if outcome.block:
-            return HookReply(2, stderr=outcome.user_message + "\n")
-        if outcome.user_message:
-            return common.system_message_reply(outcome.user_message)
+            stdout = SUPPRESS_ORIGINAL_PROMPT if event.direction == PROMPT else ""
+            return HookReply(2, stdout=stdout, stderr=outcome.user_message + "\n")
+        if outcome.user_message or outcome.model_context:
+            body = {}
+            if outcome.user_message:
+                body["systemMessage"] = outcome.user_message
+            if outcome.model_context and event.direction == PROMPT:
+                body["hookSpecificOutput"] = {"hookEventName": "UserPromptSubmit",
+                                              "additionalContext": outcome.model_context}
+            return HookReply(0, stdout=json.dumps(body, ensure_ascii=False))
         return HookReply(0)
 
     def settings_path(self, scope, home, project_dir):

@@ -53,7 +53,7 @@ class Decision:
 class Outcome:
     block: bool = False
     user_message: str = ""      # shown to the user only, never sent to the model
-    model_context: str = ""     # reserved: text injected into the model context
+    model_context: str = ""     # added to the model context (Claude: additionalContext); never user data
 
 
 @dataclass

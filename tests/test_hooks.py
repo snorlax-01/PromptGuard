@@ -22,7 +22,13 @@ class ClaudeHookTest(unittest.TestCase):
         self.assertEqual(proc.returncode, 2)
         self.assertIn("차단", proc.stderr)
         self.assertNotIn("user@example.com", proc.stderr)
-        self.assertEqual(proc.stdout, "")
+        self.assert_original_prompt_suppressed(proc)
+
+    def assert_original_prompt_suppressed(self, proc):
+        """Claude Code echoes "Original prompt: <text>" under a block message unless told not to."""
+        body = json.loads(proc.stdout)
+        self.assertEqual(body, {"hookSpecificOutput": {"hookEventName": "UserPromptSubmit",
+                                                       "suppressOriginalPrompt": True}})
 
     def test_clean_prompt_passes_silently(self):
         proc = run_hook(self.home.path, "claude", "UserPromptSubmit", {"prompt": CLEAN_PROMPT})
@@ -99,6 +105,13 @@ class AckPolicyTest(unittest.TestCase):
         proc = run_hook(self.home.path, "claude", "UserPromptSubmit", {"prompt": "[pii-ok] " + PII_PROMPT})
         self.assertEqual(proc.returncode, 0)
         self.assertIn("승인", json.loads(proc.stdout)["systemMessage"])
+        context = json.loads(proc.stdout)["hookSpecificOutput"]["additionalContext"]
+        self.assertIn("[pii-ok]", context)
+        self.assertNotIn("user@example.com", context)
+
+    def test_block_message_offers_ack(self):
+        proc = run_hook(self.home.path, "claude", "UserPromptSubmit", {"prompt": PII_PROMPT})
+        self.assertIn("맨 앞에 [pii-ok] 를 붙여", proc.stderr)
 
     def test_ack_cannot_override_strict_types(self):
         proc = run_hook(self.home.path, "claude", "UserPromptSubmit", {"prompt": "[pii-ok] 주민번호 900101-1234567"})
@@ -147,6 +160,7 @@ class FailClosedTest(unittest.TestCase):
             proc = run_hook(home.path, "claude", "UserPromptSubmit", {"prompt": CLEAN_PROMPT})
             self.assertEqual(proc.returncode, 2)
             self.assertIn("fail-closed", proc.stderr)
+            self.assertTrue(json.loads(proc.stdout)["hookSpecificOutput"]["suppressOriginalPrompt"])
             gem = run_hook(home.path, "gemini", "BeforeAgent", {"prompt": CLEAN_PROMPT})
             self.assertEqual(gem.returncode, 2)
         finally:

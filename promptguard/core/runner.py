@@ -47,7 +47,11 @@ def run_hook(cli, hook, stdin_text, home=None) -> HookReply:
         else:
             outcome = Outcome(user_message=message)
         if adapter is None:
-            return HookReply(2 if outcome.block else 0, stderr=message + "\n")
+            stdout = ""
+            if outcome.block and cli == "claude":
+                from promptguard.adapters.claude import SUPPRESS_ORIGINAL_PROMPT
+                stdout = SUPPRESS_ORIGINAL_PROMPT
+            return HookReply(2 if outcome.block else 0, stdout=stdout, stderr=message + "\n")
         return adapter.render(Event(cli=cli, hook=hook, direction=PROMPT if is_prompt else "response", text=""),
                               outcome)
 

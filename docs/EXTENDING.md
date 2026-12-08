@@ -61,9 +61,10 @@ CLI별 지식은 어댑터 하나에 모입니다. installer와 doctor는 어댑
 
 | 메서드 | 역할 |
 |---|---|
-| `hook_events` | `{네이티브 이벤트 이름: "prompt" \| "response"}` (prompt 이벤트 최소 1개) |
+| `hook_events` | `{네이티브 이벤트 이름: "prompt" \| "response" \| "file"}` (prompt 이벤트 최소 1개). `file`은 파일 읽기 도구 실행 전 hook |
 | `parse(hook, payload, ctx)` | hook stdin JSON → `Event` (해당 없으면 `None`) |
-| `render(event, outcome)` | `Outcome` → `HookReply(exit_code, stdout, stderr)`. 차단은 반드시 exit ≠ 0 |
+| `render(event, outcome)` | `Outcome` → `HookReply(exit_code, stdout, stderr)`. 차단은 exit ≠ 0 또는 CLI의 명시적 deny 응답 |
+| `attachments(event, ctx)` | (선택) 프롬프트에 첨부된 파일 경로 목록. 기본은 `[]`. 파일 검사(`file_scan`)가 켜져 있으면 코어가 읽어 검사 |
 | `settings_path(scope, home, project_dir)` | user/project/managed 설정 파일 위치 (미지원 범위는 `ValueError`) |
 | `install_spec(scope, command_for, home, project_dir)` | 병합할 hook 항목. 스키마를 확인하지 않았으면 `verified=False` |
 | `verify()` | 설치 여부, 버전, hook 지원 여부 |

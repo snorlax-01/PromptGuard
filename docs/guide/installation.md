@@ -163,8 +163,17 @@ Claude Code는 AskUserQuestion, 그 외는 번호 목록으로 묻는다. 질문
 
 | 답 | 동작 |
 |---|---|
-| 예 | 사용자가 **직접** 터미널에서 `~/PromptGuard/bin/promptguard secret add --label <이름>` 실행 (Claude Code에서는 `! ` 접두어로 안내). 값은 화면에 보이지 않고 해시로만 저장된다. **에이전트는 값을 묻거나 받지 않는다.** |
+| 예 | 사용자가 **별도 터미널 창**에서 직접 `~/PromptGuard/bin/promptguard secret edit` 실행. 편집기에 `이름 = 값`을 적고 닫으면 해시로만 저장되고 임시 파일은 지워진다. **에이전트는 이 명령을 실행하거나 값을 묻지 않는다.** (`! ` 접두어로 안내하지 않는다) |
 | 나중에 | 아무것도 하지 않음 |
+
+**Q5. "프롬프트뿐 아니라 첨부한 파일(@파일)과 AI가 읽는 파일(Read 도구)도 검사할까요?"** (Q1에서 Claude Code를 고른 경우만)
+
+| 답 | 설정 |
+|---|---|
+| 예 | `~/.promptguard/config.json`에 `{"file_scan":{"enabled":true}}` |
+| 아니요 (기본) | 변경 없음. 나중에 같은 키로 켤 수 있다 |
+
+켜면 개인정보가 든 파일은 AI가 읽지 못하게 되어 작업이 막힐 수 있고, Bash·Grep으로 읽는 경로는 여전히 검사하지 않는다고 함께 알린다.
 
 응답 검사(`response.on_detect`)는 기본 `ignore`다. 사용자가 먼저 묻지 않으면 질문하지 않는다.
 허용 목록(회사 대표 메일 등)이나 탐지 유형 on/off는 사용자가 요청할 때만 `~/.promptguard/config.json`에 **바뀐 키만** 쓴다.
@@ -197,7 +206,7 @@ $PG install --cli <...> --scope <...> [--project-dir "$START_DIR"] --apply
 - 기존 설정 파일은 자동으로 `*.bak-promptguard-<시각>`에 백업되고, PromptGuard 항목만 병합된다.
 - managed 범위는 사용자가 직접 `sudo ~/PromptGuard/bin/promptguard install ... --apply`를 실행하게 안내한다.
 - Gemini `project` 범위는 처음 폴더를 열 때 신뢰 확인이 뜨며, 신뢰해야 hook이 동작한다.
-- Q3에서 승인 전송 허용을 골랐다면 `~/.promptguard/config.json`을 쓰기 전에 내용을 보여주고 승인받는다.
+- Q3·Q5에서 설정을 바꾸기로 했다면 `~/.promptguard/config.json`을 쓰기 전에 내용을 보여주고 승인받는다 (두 키를 한 파일에 병합).
 
 ### Step 5: 검증 (합성 데이터만)
 
@@ -212,6 +221,16 @@ $PG audit -n 5                                 # 차단 기록 (마스킹된 값
 - **Windows:** 위 대신 `powershell -ExecutionPolicy Bypass -File "$HOME\PromptGuard\scripts\verify-windows.ps1"`를
   `$START_DIR`에서 실행한다. hook 명령을 cmd / PowerShell / Git Bash로 각각 실행하고, 실제 CLI 호출 뒤 감사 로그로 차단 여부를 판정한다.
   FAIL이 하나라도 있으면 "설치 완료"라고 보고하지 않는다 (hook이 실행되지 않으면 Claude Code는 프롬프트를 검사 없이 보낸다).
+
+Q5에서 파일 검사를 켰다면 `START_DIR`에 합성 데이터 파일을 만들어 확인하고 지운다.
+
+```bash
+printf '연락처 user@example.com\n' > pg-test.txt
+claude -p "@pg-test.txt 요약해줘"                                         # → 첨부 차단
+claude -p "pg-test.txt를 Read 도구로 읽어줘" --allowedTools Read          # → 읽기 거부 안내
+rm pg-test.txt
+```
+
 - Gemini는 `gemini -p`가 OAuth 로그인 단계에서 멈출 수 있다. 사용자에게 대화형 `gemini`에서 같은 문장을 입력해 보라고 안내한다.
 - Q4에서 비밀값을 등록했다면 사용자가 그 값을 넣어 입력해 `SECRET` 차단을 확인하게 한다. 에이전트는 값을 입력하지 않는다.
 - 실패하면 출력 그대로 보고하고 원인을 찾는다. 통과한 척하지 않는다.
@@ -220,7 +239,7 @@ $PG audit -n 5                                 # 차단 기록 (마스킹된 값
 
 짧게 알린다.
 1. 설치한 CLI·범위·설정 파일 경로와 백업 파일 경로
-2. 적용한 정책 (차단 / 승인 전송 허용, 등록 비밀값 개수)
+2. 적용한 정책 (차단 / 승인 전송 허용, 파일 검사 on/off, 등록 비밀값 개수)
 3. 검증 결과 (통과·실패, 남은 확인: Gemini 대화형, Codex 미검증 등)
 4. `~/PromptGuard/docs/BLOCKING.md`의 §1·§4를 근거로 **무엇이 막히고 무엇은 막히지 않는지** (특히: 첨부 파일·도구 결과·MCP는 검사하지 않음)
 5. (Windows) 설치에 쓴 Python 경로. 이 Python을 지우거나 바꾸면 hook이 깨지므로 `install --apply`를 다시 실행해야 한다

@@ -55,6 +55,55 @@ def mask_digits(v, keep_tail=4):
 
 _SEP = r"[ .-]?"
 
+# A run of digit groups joined by single space/hyphen separators. A card may start or end at
+# any group boundary inside it (e.g. after a year: "2024 4111 1111 1111 1111").
+_DIGIT_RUN = re.compile(r"\d+(?:[ -]\d+)*")
+_GROUP = re.compile(r"\d+")
+
+
+class _CardFinder:
+    """Tries every group-aligned window of 13-19 digits, longest first per start, so a number
+    next to a card cannot make a greedy match fail validation and hide the card."""
+
+    def finditer(self, text):
+        for run in _DIGIT_RUN.finditer(text):
+            groups = [(m.start(), m.end()) for m in _GROUP.finditer(run.group(0))]
+            i = 0
+            while i < len(groups):
+                windows, digits = [], 0
+                for j in range(i, len(groups)):
+                    digits += groups[j][1] - groups[j][0]
+                    if digits > 19:
+                        break
+                    if digits >= 13:
+                        windows.append(j)
+                hit = None
+                for j in reversed(windows):
+                    a, b = run.start() + groups[i][0], run.start() + groups[j][1]
+                    if _valid_card(text[a:b]):
+                        hit = (a, b, j)
+                        break
+                if hit:
+                    yield _Span(hit[0], hit[1], text[hit[0]:hit[1]])
+                    i = hit[2] + 1
+                else:
+                    i += 1
+
+
+class _Span:
+    def __init__(self, start, end, value):
+        self._start, self._end, self._value = start, end, value
+
+    def start(self):
+        return self._start
+
+    def end(self):
+        return self._end
+
+    def group(self, _=0):
+        return self._value
+
+
 PATTERNS = [
     # (type, regex, validator, masker, priority)
     ("EMAIL",
@@ -64,12 +113,12 @@ PATTERNS = [
      re.compile(r"(?<!\d)\d{6}[ -]?[1-8]\d{6}(?!\d)"),
      _valid_rrn, lambda v: mask_digits(v, 0), 20),
     ("CARD",
-     re.compile(r"(?<!\d)(?:\d[ -]?){12,18}\d(?!\d)"),
+     _CardFinder(),
      _valid_card, mask_digits, 30),
     ("PHONE",
      re.compile(
          r"(?<![\d+])(?:\+82" + _SEP + r"0?1[016789]|01[016789])" + _SEP + r"\d{3,4}" + _SEP + r"\d{4}(?!\d)"
-         r"|(?<![\d+])0(?:2|[3-6][1-5]|70)" + _SEP + r"\d{3,4}" + _SEP + r"\d{4}(?!\d)"
+         r"|(?<![\d+])(?:\+82" + _SEP + r"0?|0)(?:2|[3-6][1-5]|70)" + _SEP + r"\d{3,4}" + _SEP + r"\d{4}(?!\d)"
          r"|(?<![\w+])\+(?!82)[1-9]\d{0,2}(?:" + _SEP + r"\d{2,4}){2,4}(?!\d)"),
      _valid_phone, mask_digits, 40),
 ]

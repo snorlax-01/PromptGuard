@@ -37,8 +37,12 @@ def leftover_hooks(registry, home_dir, project_dir):
     for name in registry.names("adapter"):
         adapter = registry.get("adapter", name)()
         for scope in ("user", "project", "managed"):
-            if installer.has_any(adapter, scope, home_dir, project_dir):
-                left.append((name, scope))
+            try:
+                if installer.has_any(adapter, scope, home_dir, project_dir):
+                    left.append((name, scope))
+            except installer.SettingsError:
+                # Cannot tell whether our hook is still there: treat it as present so purge stops.
+                left.append((name, scope + ", 설정 파일 읽기 실패"))
     return left
 
 

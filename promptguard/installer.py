@@ -19,9 +19,10 @@ HOOK_SUBCOMMAND = "hook"
 ENTRY = os.path.join(REPO_ROOT, "bin", "promptguard")
 
 
-# cmd.exe expands %VAR% and (with delayed expansion) !VAR! even inside double quotes,
-# and a double quote cannot be escaped portably across cmd and bash.
-_WINDOWS_UNSAFE = ('"', "%", "!")
+# cmd.exe expands %VAR% and (with delayed expansion) !VAR! even inside double quotes; Git Bash
+# expands $VAR, $(...) and `...` inside double quotes; and a double quote cannot be escaped
+# portably across cmd and bash. Paths containing any of these are rejected.
+_WINDOWS_UNSAFE = ('"', "%", "!", "$", "`")
 
 
 def _windows_quote(path):
@@ -53,17 +54,34 @@ def hook_command(cli, home=None):
     return lambda event: "%s %s" % (prefix, event)
 
 
+class SettingsError(Exception):
+    """A settings file exists but cannot be read or parsed. Deliberately not a ValueError,
+    which callers use for "scope not supported": an unreadable file must never look like
+    "nothing installed"."""
+
+
+def _is_our_hook(h):
+    command = str(h.get("command", "")) if isinstance(h, dict) else ""
+    return "promptguard" in command and " %s " % HOOK_SUBCOMMAND in command
+
+
 def _is_ours(entry):
-    return any("promptguard" in str(h.get("command", "")) and " %s " % HOOK_SUBCOMMAND in str(h.get("command", ""))
-               for h in entry.get("hooks", []))
+    hooks = entry.get("hooks", [])
+    return isinstance(hooks, list) and any(_is_our_hook(h) for h in hooks)
 
 
 def _load(path):
     if not os.path.exists(path):
         return {}
-    with open(path, encoding="utf-8") as f:
-        text = f.read()
-    return json.loads(text) if text.strip() else {}
+    try:
+        with open(path, encoding="utf-8") as f:
+            text = f.read()
+        data = json.loads(text) if text.strip() else {}
+    except (OSError, ValueError) as exc:
+        raise SettingsError("설정 파일을 읽을 수 없습니다: %s (%s: %s)" % (path, type(exc).__name__, exc))
+    if not isinstance(data, dict):
+        raise SettingsError("설정 파일 최상위가 JSON 객체가 아닙니다: %s" % path)
+    return data
 
 
 def _dump(data):
@@ -77,7 +95,15 @@ def strip_ours(settings):
     for event in list(hooks):
         if not isinstance(hooks[event], list):
             continue
-        kept = [e for e in hooks[event] if not (isinstance(e, dict) and _is_ours(e))]
+        kept = []
+        for e in hooks[event]:
+            if not (isinstance(e, dict) and _is_ours(e)):
+                kept.append(e)
+                continue
+            # Remove only our commands; other commands sharing the entry stay.
+            others = [h for h in e["hooks"] if not _is_our_hook(h)]
+            if others:
+                kept.append(dict(e, hooks=others))
         if kept:
             hooks[event] = kept
         else:
@@ -108,7 +134,11 @@ def write(path, content):
     """Back up then write atomically. Returns the backup path (or None for a new file)."""
     backup = None
     if os.path.exists(path):
-        backup = "%s.bak-promptguard-%s" % (path, datetime.datetime.now().strftime("%Y%m%d%H%M%S"))
+        # Microseconds plus a counter: back-to-back writes must never overwrite an earlier backup.
+        stamp = datetime.datetime.now().strftime("%Y%m%d%H%M%S%f")
+        backup, n = "%s.bak-promptguard-%s" % (path, stamp), 1
+        while os.path.exists(backup):
+            backup, n = "%s.bak-promptguard-%s-%d" % (path, stamp, n), n + 1
         shutil.copy2(path, backup)
     os.makedirs(os.path.dirname(path), exist_ok=True)
     tmp = path + ".tmp-promptguard"
@@ -136,10 +166,14 @@ def uninstall(adapter, scope, home, project_dir, apply=False):
 
 
 def has_any(adapter, scope, home, project_dir):
-    """True if any of our hook entries exist in that scope (even a partial install)."""
+    """True if any of our hook entries exist in that scope (even a partial install).
+    Raises SettingsError if the settings file exists but is unreadable."""
     try:
-        hooks = _load(adapter.settings_path(scope, home, project_dir)).get("hooks", {})
-    except (ValueError, OSError):
+        path = adapter.settings_path(scope, home, project_dir)
+    except ValueError:      # scope not supported by this CLI: nothing can be installed there
+        return False
+    hooks = _load(path).get("hooks", {})
+    if not isinstance(hooks, dict):
         return False
     return any(isinstance(e, dict) and _is_ours(e)
                for entries in hooks.values() if isinstance(entries, list) for e in entries)
@@ -149,7 +183,7 @@ def is_installed(adapter, scope, home, project_dir):
     try:
         path = adapter.settings_path(scope, home, project_dir)
         hooks = _load(path).get("hooks", {})
-    except (ValueError, OSError):
+    except (ValueError, OSError, SettingsError):
         return False
     return all(any(isinstance(e, dict) and _is_ours(e) for e in hooks.get(event, []))
                for event in adapter.hook_events)

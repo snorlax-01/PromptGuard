@@ -73,9 +73,14 @@ class SecretStore:
     def find(self, text):
         """Yield (label, start, end) for every registered secret occurring in text."""
         entries = self.entries()
-        key = self._key()
-        if not entries or key is None:
+        if not entries:
             return
+        key = self._key()
+        if key is None:
+            # Registrations without their key cannot be checked. Raising (rather than finding
+            # nothing) lets the hook fail closed instead of silently passing every secret.
+            raise RuntimeError("등록된 비밀값이 %d개 있지만 키 파일(%s)이 없어 검사할 수 없습니다. "
+                               "비밀값을 다시 등록하세요 (bin/promptguard secret edit)." % (len(entries), self.key_path))
         by_length = {}
         for e in entries:
             by_length.setdefault(e["length"], {})[e["hmac"]] = e["label"]

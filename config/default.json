@@ -19,7 +19,17 @@
     "response": {
       "on_detect": "ignore",
       "by_type": {}
+    },
+    "file": {
+      "on_detect": "block",
+      "by_type": {}
     }
+  },
+  "file_scan": {
+    "enabled": false,
+    "attachments": true,
+    "read_tool": true,
+    "max_bytes": 2000000
   },
   "actions": ["block", "warn"],
   "action_options": {},

@@ -43,7 +43,10 @@ class InstallerTest(unittest.TestCase):
         self.assertTrue(os.path.exists(res["backup"]))
         data = self.load()
         self.assertEqual(data["model"], "opus")
-        self.assertEqual(data["hooks"]["PreToolUse"], self.existing["hooks"]["PreToolUse"])
+        pre = data["hooks"]["PreToolUse"]
+        self.assertEqual(pre[:len(self.existing["hooks"]["PreToolUse"])], self.existing["hooks"]["PreToolUse"])
+        self.assertTrue(any(e.get("matcher") == "Read" and " hook claude PreToolUse" in e["hooks"][0]["command"]
+                            for e in pre))
         commands = [h["command"] for e in data["hooks"]["UserPromptSubmit"] for h in e["hooks"]]
         self.assertIn("echo mine", commands)
         self.assertTrue(any(" hook claude UserPromptSubmit" in c for c in commands))

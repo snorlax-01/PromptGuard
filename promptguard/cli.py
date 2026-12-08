@@ -60,7 +60,7 @@ def cmd_detect(args):
     from promptguard.core.runner import build
     ctx, _, pipeline = build(args.home)
     text = _read_text(args.text)
-    findings = pipeline.inspect(text)
+    findings = pipeline.inspect(text, PROMPT)
     decision = pipeline.policy.decide(Event(cli="cli", hook="detect", direction=PROMPT, text=text), findings)
     if args.json:
         print(json.dumps({"verdict": decision.verdict,
@@ -125,7 +125,7 @@ def _install_like(args, uninstall=False):
             print("[%s] 건너뜀: %s" % (name, exc))
             status = 1
             continue
-        except (KeyError, PermissionError) as exc:
+        except (KeyError, PermissionError, installer.SettingsError) as exc:
             print("[%s] 건너뜀: %s" % (name, exc))
             status = 1
             continue
@@ -189,6 +189,13 @@ def cmd_secret(args):
     from promptguard.core.config import default_home
     from promptguard.secrets_store import SecretStore
     store = SecretStore(args.home or default_home())
+    if args.action == "edit":
+        if not (sys.stdin.isatty() and sys.stdout.isatty()):
+            print("secret edit은 대화형 터미널에서만 실행됩니다. "
+                  "AI 에이전트에게 맡기지 말고 별도 터미널 창에서 직접 실행하세요.")
+            return 2
+        from promptguard.secrets_edit import edit
+        return edit(store)
     if args.action == "add":
         if not args.label:
             print("--label 이 필요합니다.")
@@ -235,7 +242,9 @@ def cmd_config(args):
 
 def cmd_selftest(args):
     import unittest
-    from promptguard.core.config import REPO_ROOT
+    from promptguard.core.config import REPO_ROOT, default_home
+    # Contract tests load plugins from this home's config (see tests/contract/test_contracts.py).
+    os.environ["PROMPTGUARD_SELFTEST_HOME"] = args.home or default_home()
     suite = unittest.defaultTestLoader.discover(os.path.join(REPO_ROOT, "tests"), top_level_dir=REPO_ROOT)
     result = unittest.TextTestRunner(verbosity=1 if not args.verbose else 2).run(suite)
     return 0 if result.wasSuccessful() else 1
@@ -276,7 +285,8 @@ def build_parser():
     s.set_defaults(func=cmd_doctor)
 
     s = sub.add_parser("secret", help="개인 비밀값 등록/조회/삭제 (해시로만 저장)")
-    s.add_argument("action", choices=("add", "list", "remove"))
+    s.add_argument("action", choices=("edit", "add", "list", "remove"),
+                   help="edit: 편집기로 한 번에 관리 (별도 터미널에서 직접 실행)")
     s.add_argument("--label")
     s.add_argument("--stdin", action="store_true", help="값을 stdin 첫 줄에서 읽음 (자동화용)")
     s.set_defaults(func=cmd_secret)

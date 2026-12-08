@@ -10,12 +10,13 @@ import os
 
 from promptguard.adapters import common
 from promptguard.adapters.claude import ClaudeAdapter
-from promptguard.core.interfaces import InstallSpec
+from promptguard.core.interfaces import PROMPT, RESPONSE, InstallSpec
 
 
 class CodexAdapter(ClaudeAdapter):
     name = "codex"
     executable = "codex"
+    hook_events = {"UserPromptSubmit": PROMPT, "Stop": RESPONSE}   # no file scan: Codex reads files via shell
 
     def settings_path(self, scope, home, project_dir):
         if scope == "user":
@@ -44,3 +45,6 @@ class CodexAdapter(ClaudeAdapter):
                          "(npm i -g @openai/codex@latest).")
         return {"installed": bool(path), "path": path, "version": common.version_of(self.executable),
                 "hooks_supported": supported, "notes": notes}
+
+    def attachments(self, event, ctx):
+        return []   # @-attachment handling not verified for Codex

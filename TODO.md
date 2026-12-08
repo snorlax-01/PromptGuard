@@ -33,7 +33,9 @@
 - 조직 공용 비밀 목록(managed) 배포
 
 ## 3. 탐지 범위 확대
-- `@파일` 첨부, 도구가 읽은 파일 내용, MCP 결과 검사 (Claude `PreToolUse`/`PostToolUse`, Gemini `BeforeTool`/`AfterTool`)
+- ~~Claude Code `@파일` 첨부, Read 도구~~ → v0.1 `file_scan`(선택)으로 구현
+- Gemini CLI `@파일`·`read_file`(`BeforeTool`), Codex 파일 읽기
+- Bash·Grep 출력, MCP 결과: 실행 후 hook(`PostToolUse`)으로 결과가 모델에 전달되는 것을 막을 수 있는지 확인 필요
 - 이름·주소 탐지 (NER 플러그인, 로컬 모델)
 - 사업자등록번호, 여권번호, 계좌번호, API 키 패턴(AWS/GCP/GitHub 토큰)
 

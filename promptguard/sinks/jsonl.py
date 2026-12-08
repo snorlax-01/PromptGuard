@@ -26,6 +26,8 @@ class JsonlSink(AuditSink):
             "findings": [{"type": f.type, "detector": f.detector, "masked": f.masked, "label": f.label}
                          for f in decision.findings],
         }
+        if event.payload.get("path"):
+            entry["file"] = event.payload["path"]
         fd = os.open(path, os.O_WRONLY | os.O_CREAT | os.O_APPEND, 0o600)
         with os.fdopen(fd, "a", encoding="utf-8") as f:
             f.write(json.dumps(entry, ensure_ascii=False) + "\n")

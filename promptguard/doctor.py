@@ -21,7 +21,8 @@ def report(home_dir, project_dir, promptguard_home=None):
         return out
     out["promptguard_home"] = ctx.home
     out["config_sources"] = ctx.config.get("_sources", [])
-    out["policy"] = {k: ctx.config.get("policy", {}).get(k) for k in ("prompt", "response")}
+    out["policy"] = {k: ctx.config.get("policy", {}).get(k) for k in ("prompt", "response", "file")}
+    out["file_scan"] = ctx.config.get("file_scan", {})
     out["fail_mode"] = ctx.config.get("fail_mode")
     out["detectors"] = [d.name for d in pipeline.detectors]
     out["plugins"] = {kind: registry.names(kind) for kind in registry.KINDS}
@@ -50,6 +51,10 @@ def report(home_dir, project_dir, promptguard_home=None):
                 continue
             installed[scope] = {"path": path,
                                 "installed": installer.is_installed(adapter, scope, home_dir, project_dir)}
+            try:
+                installer.has_any(adapter, scope, home_dir, project_dir)
+            except installer.SettingsError as exc:
+                out["problems"].append("%s(%s): %s" % (name, scope, exc))
         info["hooks"] = adapter.hook_events
         info["install_state"] = installed
         out["clis"][name] = info
@@ -66,6 +71,9 @@ def format_text(rep):
                      % ((rep["policy"]["prompt"] or {}).get("on_detect"),
                         (rep["policy"]["response"] or {}).get("on_detect"), rep["fail_mode"]))
         lines.append("detectors: %s   secrets registered: %d" % (", ".join(rep["detectors"]), len(rep["secrets"])))
+        fs = rep.get("file_scan") or {}
+        lines.append("file_scan: %s" % ("off" if not fs.get("enabled") else "on (attachments=%s, read_tool=%s, file=%s)" % (
+            fs.get("attachments", True), fs.get("read_tool", True), (rep["policy"].get("file") or {}).get("on_detect"))))
     for name, info in rep["clis"].items():
         mark = lambda v: {True: "yes", False: "NO", None: "?"}[v]  # noqa: E731
         scopes = ", ".join("%s=%s" % (s, "on" if v["installed"] else "-") for s, v in info["install_state"].items())

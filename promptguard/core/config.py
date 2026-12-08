@@ -47,6 +47,10 @@ def load_config(home=None):
     layers = [("default", DEFAULT_CONFIG),
               ("user", os.path.join(home, "config.json")),
               ("managed", managed_config_path())]
+    if not os.path.isfile(DEFAULT_CONFIG):
+        # The built-in layer defines every detector and action. Without it the pipeline would
+        # inspect nothing and allow everything, so its absence is an error, not an empty layer.
+        raise FileNotFoundError("기본 설정 파일이 없습니다: %s (저장소가 손상됐습니다. 다시 받으세요.)" % DEFAULT_CONFIG)
     config, sources = {}, []
     for name, path in layers:
         if path and os.path.isfile(path):

@@ -53,7 +53,7 @@ cd ~/PromptGuard
 bin/promptguard doctor                                         # 환경 진단
 bin/promptguard install --cli all --scope user                 # 변경 내용 미리보기 (dry-run)
 bin/promptguard install --cli all --scope user --apply         # 적용 (기존 설정 자동 백업)
-bin/promptguard secret add --label 개인PW                       # 개인 비밀값 등록 (해시로만 저장)
+bin/promptguard secret edit                                    # 개인 비밀값 편집 (아래 "비밀값 등록")
 bin/promptguard uninstall --cli all --scope all --apply        # 제거 (전체 삭제는 아래 "삭제")
 ```
 
@@ -87,7 +87,26 @@ powershell -ExecutionPolicy Bypass -File scripts\verify-windows.ps1   # 실제 �
 | PHONE | 한국 휴대폰·유선, `+국가번호` | 차단 |
 | RRN | 주민·외국인등록번호 (생년월일 검증) | 차단, 승인 불가 |
 | CARD | 13~19자리 + Luhn 검증 | 차단, 승인 불가 |
-| SECRET | `secret add`로 등록한 값 (HMAC-SHA256, 원문 미저장) | 차단, 승인 불가 |
+| SECRET | `secret edit`로 등록한 값 (HMAC-SHA256, 원문 미저장) | 차단, 승인 불가 |
+
+### 파일 검사 (선택, Claude Code)
+
+기본은 꺼져 있습니다. 켜면 **프롬프트에 첨부한 파일(`@경로`)** 과 **Claude가 Read 도구로 읽으려는 파일**도 같은 규칙으로 검사합니다.
+
+```json
+// ~/.promptguard/config.json (조직 강제는 managed 설정)
+{"file_scan": {"enabled": true}}
+```
+
+| 경로 | 검사 시점 | 감지되면 |
+|---|---|---|
+| `@memo.txt` 첨부 | 프롬프트 hook에서 파일을 직접 읽어 검사 | 프롬프트 전송 차단. 파일 경로·줄 번호·마스킹 값 표시 |
+| Read 도구 | 도구 실행 전 hook(`PreToolUse`)에서 검사 | 읽기 거부. Claude에는 유형과 건수만 알리고 다른 방법으로 우회하지 말라고 지시 |
+
+- 세부 옵션: `attachments`, `read_tool`(각각 끄기 가능), `max_bytes`(기본 2MB, 앞부분만 검사). 판정은 `policy.file`(기본 `block`).
+- 바이너리(이미지·PDF 등)와 폴더 첨부는 검사하지 않습니다. Bash·Grep·MCP 결과도 검사하지 않습니다 ([docs/BLOCKING.md](docs/BLOCKING.md) §4).
+- `[pii-ok]`는 첨부 파일에 적용되지 않습니다 (`policy.file`이 `allow_with_ack`일 때만).
+- v0.1 초기 버전으로 설치했다면 `install --apply`를 다시 실행해야 `PreToolUse` hook이 추가됩니다. 꺼져 있으면 이 hook은 검사 없이 바로 끝납니다 (Read 1회당 약 0.1초).
 
 응답은 검사하지 않는 것이 기본입니다(아래 "응답을 검사하지 않는 이유"). 정책은 `~/.promptguard/config.json`(개인)이나 managed 설정(조직)으로 바꿉니다.
 저장소 안의 프로젝트 설정으로는 정책을 바꿀 수 없습니다. 열어 본 저장소가 보호를 끌 수 없게 하려는 의도입니다.
@@ -102,13 +121,34 @@ powershell -ExecutionPolicy Bypass -File scripts\verify-windows.ps1   # 실제 �
 posthook은 v0.2의 가명 토큰 복원을 위해 설치만 해 둡니다. 조직에서 응답 감시가 필요하면 managed 설정에서
 `"policy": {"response": {"on_detect": "warn"}}`으로 켤 수 있습니다.
 
+### 비밀값 등록
+
+비밀번호·API 키처럼 절대 보내면 안 되는 값은 **AI에게 맡기지 말고 별도 터미널 창에서 직접** 등록합니다.
+
+```bash
+~/PromptGuard/bin/promptguard secret edit
+```
+
+편집기(`$VISUAL` → `$EDITOR` → `vi`)가 열리면 한 줄에 `이름 = 값`으로 적고 저장 후 닫습니다.
+
+```
+개인PW     = ********          ← 이미 등록된 값 (원문은 보이지 않음). 줄을 지우면 삭제, 새 값으로 바꾸면 변경
+회사VPN    = 여기에값           ← 새로 추가
+```
+
+- 닫는 즉시 값은 해시로 바뀌고 편집하던 임시 파일은 지워집니다. 원문은 디스크에 남지 않습니다.
+- 삭제가 있으면 한 번 더 확인합니다. 형식 오류가 있으면 다시 편집할 수 있습니다.
+- 대화형 터미널에서만 실행되므로, AI 에이전트의 셸에서는 동작하지 않습니다 (에이전트가 값을 볼 수 없음).
+- vi/vim/nvim은 스왑·기록 파일 없이 엽니다. 다른 편집기는 자체 백업·기록 기능을 꺼 두세요.
+- 한 개만 빠르게: `secret add --label 이름` (화면에 보이지 않게 입력), 확인: `secret list`, 삭제: `secret remove --label 이름`.
+
 ## CLI별 동작
 
 Windows: 아래 세 CLI 모두 단위 테스트(경로·인코딩)만 통과했고, 실제 CLI 검증은 `scripts/verify-windows.ps1` 결과 대기 중입니다.
 
 | CLI | prehook | posthook | 상태 |
 |---|---|---|---|
-| Claude Code | `UserPromptSubmit` → exit 2로 차단 | `Stop` (기본 비활성) | 실제 CLI로 검증 (2.1.x) |
+| Claude Code | `UserPromptSubmit` → exit 2로 차단. 파일 검사: `@첨부` + `PreToolUse(Read)` → deny | `Stop` (기본 비활성) | 실제 CLI로 검증 (2.1.332) |
 | Gemini CLI | `BeforeAgent` → `deny` | `AfterAgent` (기본 비활성) | 0.58 설치본 소스 기준으로 입출력 확인, 서브프로세스 테스트 |
 | Codex | `UserPromptSubmit` (Claude 호환 가정) | `Stop` | 0.174에서 hook 기능 확인 (doctor). 입출력 **스키마는 미검증**, 0.39 등 구버전은 hook 없음 |
 
@@ -179,7 +219,7 @@ sudo rm "/Library/Application Support/PromptGuard/config.json"
 ## 한계 (v0.1)
 
 - 탐지는 정규식과 정확히 일치하는 비밀값 기반입니다. 이름·주소 같은 자유 형식 개인정보와 변형된 비밀값(대소문자 변경, 일부만 포함)은 탐지하지 않습니다.
-- 검사 대상은 **사용자가 직접 입력한 프롬프트와 최종 응답 텍스트**뿐입니다. `@파일` 첨부, 도구가 읽은 파일 내용, MCP 결과는 검사하지 않습니다.
+- 검사 대상은 **사용자가 직접 입력한 프롬프트와 최종 응답 텍스트**입니다. 파일 검사를 켜면 Claude Code의 `@파일` 첨부와 Read 도구도 검사하지만, Bash·Grep 출력과 MCP 결과는 검사하지 않습니다.
 - Claude Code와 Gemini에는 응답을 고치는 hook이 없어, 응답 정책을 `warn`으로 켜도 경고만 할 수 있습니다.
 - `[pii-ok]` 승인 시 접두어도 함께 전송됩니다 (hook이 프롬프트를 수정할 수 없음).
 - 비밀값 키와 해시가 함께 유출되면 오프라인 사전 대입이 가능합니다.

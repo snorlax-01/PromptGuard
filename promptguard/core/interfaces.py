@@ -12,6 +12,8 @@ from typing import Any, Dict, List, Optional
 
 PROMPT = "prompt"      # text about to leave the machine (prehook)
 RESPONSE = "response"  # text that came back from the model (posthook)
+FILE = "file"          # file content about to reach the model (@attachment, Read tool)
+OUTBOUND = (PROMPT, FILE)
 
 ALLOW = "allow"
 WARN = "warn"
@@ -33,7 +35,7 @@ class Finding:
 class Event:
     cli: str
     hook: str             # native hook name, e.g. UserPromptSubmit
-    direction: str        # PROMPT or RESPONSE
+    direction: str        # PROMPT, RESPONSE or FILE
     text: str
     session_id: str = ""
     cwd: str = ""
@@ -53,7 +55,7 @@ class Decision:
 class Outcome:
     block: bool = False
     user_message: str = ""      # shown to the user only, never sent to the model
-    model_context: str = ""     # added to the model context (Claude: additionalContext); never user data
+    model_context: str = ""     # text the model may see (Claude: additionalContext / deny reason). Masked/typed only, never user data.
 
 
 @dataclass
@@ -120,13 +122,17 @@ class CliAdapter:
     """Everything CLI-specific lives here: hook I/O format and where hooks are installed."""
     name = "cli"
     executable = ""
-    hook_events: Dict[str, str] = {}   # native event name -> PROMPT / RESPONSE
+    hook_events: Dict[str, str] = {}   # native event name -> PROMPT / RESPONSE / FILE
 
     def parse(self, hook: str, payload: Dict[str, Any], ctx: "Context") -> Optional[Event]:
         raise NotImplementedError
 
     def render(self, event: Event, outcome: Outcome) -> HookReply:
         raise NotImplementedError
+
+    def attachments(self, event: Event, ctx: "Context") -> List[str]:
+        """Paths of files the user attached to a prompt (e.g. `@file`). Default: none."""
+        return []
 
     def settings_path(self, scope: str, home: str, project_dir: str) -> str:
         raise NotImplementedError

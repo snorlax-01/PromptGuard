@@ -18,6 +18,7 @@ LLM CLI(Claude Code · Gemini CLI · Codex)에서 **개인정보와 개인 비�
 ### For Humans
 
 사용 중인 LLM 에이전트(Claude Code, Gemini CLI, Codex 등)에 아래 프롬프트를 그대로 붙여넣으세요.
+Windows PowerShell에서는 `curl`을 `curl.exe`로 바꿔 붙여넣으세요. Python·git이 없으면 에이전트가 승인을 받아 winget으로 설치합니다.
 폴더는 어디든 상관없습니다. project 범위로 설치하면 대화를 시작한 그 폴더에 설치됩니다.
 
 ```text
@@ -58,6 +59,24 @@ bin/promptguard uninstall --cli all --scope all --apply        # 제거 (전체 
 
 범위: `user`(~/.claude, ~/.gemini 등), `project`(현재 폴더), `managed`(조직 강제, 관리자 권한).
 
+### Windows (PowerShell, 실기 검증 전)
+
+```powershell
+git clone https://github.com/snorlax-01/PromptGuard.git $HOME\PromptGuard
+cd $HOME\PromptGuard
+bin\promptguard.cmd doctor
+bin\promptguard.cmd install --cli all --scope user             # 미리보기
+bin\promptguard.cmd install --cli all --scope user --apply     # 적용
+powershell -ExecutionPolicy Bypass -File scripts\verify-windows.ps1   # 실제 차단 확인 (필수)
+```
+
+- 범위는 `user`, `project`만 지원합니다 (`managed` 미지원).
+- Python 3.9+와 git이 필요합니다. 없으면: `winget install -e --id Python.Python.3.12 --scope user`, `winget install -e --id Git.Git`
+  후 **새 터미널**을 여세요. python.org 설치본 권장 (Microsoft Store/WindowsApps Python은 hook에서 실패할 수 있어 doctor가 경고).
+- hook 명령은 `"C:/…/python.exe" "C:/…/bin/promptguard" hook <cli> <event>` 형태로 등록됩니다 (cmd·Git Bash 호환).
+- 한국어 Windows(cp949)에서도 hook 입출력은 UTF-8로 처리합니다.
+- **실제 Windows에서 각 CLI로 검증하기 전입니다.** `verify-windows.ps1` 결과에 FAIL이 있으면 보호가 동작하지 않는 상태입니다.
+
 ## 무엇을 탐지하나
 
 > 차단 범위·실측 예시·검사하지 않는 경로·실패 시 동작은 [docs/BLOCKING.md](docs/BLOCKING.md)에 정리돼 있습니다.
@@ -84,6 +103,8 @@ posthook은 v0.2의 가명 토큰 복원을 위해 설치만 해 둡니다. 조�
 `"policy": {"response": {"on_detect": "warn"}}`으로 켤 수 있습니다.
 
 ## CLI별 동작
+
+Windows: 아래 세 CLI 모두 단위 테스트(경로·인코딩)만 통과했고, 실제 CLI 검증은 `scripts/verify-windows.ps1` 결과 대기 중입니다.
 
 | CLI | prehook | posthook | 상태 |
 |---|---|---|---|
@@ -133,6 +154,8 @@ bin/promptguard doctor
 bin/promptguard purge                                      # 삭제 대상 미리보기
 bin/promptguard purge --apply                              # 설정 백업(*.bak-promptguard-*)까지 지우려면 --backups
 
+#    Windows: 위 명령의 bin/promptguard 를 bin\promptguard.cmd 로 바꿔 실행
+
 # 4) 조직 정책 파일을 배포했다면 (purge가 경로를 알려줌)
 sudo rm "/Library/Application Support/PromptGuard/config.json"
 
@@ -145,7 +168,7 @@ sudo rm "/Library/Application Support/PromptGuard/config.json"
 - `--project-dir` 기본값은 현재 폴더입니다. 다른 프로젝트에 project 범위로 설치했다면 그 폴더를 지정해 1단계를 반복하세요.
 - 설정이나 플러그인이 깨져 있어도 uninstall은 기본 어댑터로 동작합니다.
 
-## 로컬에 저장되는 것 (`~/.promptguard`, 권한 0600)
+## 로컬에 저장되는 것 (`~/.promptguard`, 권한 0600 / Windows는 현재 사용자 전용 ACL)
 
 | 파일 | 내용 |
 |---|---|

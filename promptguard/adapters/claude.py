@@ -72,6 +72,8 @@ class ClaudeAdapter(CliAdapter):
         if scope == "project":
             return os.path.join(project_dir, ".claude", "settings.json")
         if scope == "managed":
+            if sys.platform == "win32":
+                raise ValueError("윈도우에서는 managed 범위를 지원하지 않습니다 (user/project만 가능).")
             if sys.platform == "darwin":
                 return "/Library/Application Support/ClaudeCode/managed-settings.json"
             return "/etc/claude-code/managed-settings.json"

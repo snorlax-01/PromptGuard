@@ -111,6 +111,8 @@
 | hook 시간 초과 (기본 15초) | CLI가 차단으로 처리하지 않아 **전송될 수 있음**. 실측 검사 속도: 10만 자 0.2초, 50만 자 약 1초 |
 | hook을 지우기 전에 저장소 폴더를 지움 | Claude Code는 **검사 없이 전송**, Gemini CLI는 **모든 프롬프트 거부** |
 | hook이 설치되지 않은 범위·폴더에서 CLI 실행 | 검사 없음. `promptguard doctor`로 설치 범위를 확인 |
+| hook 명령 자체가 실행되지 않음 (Windows 셸·경로 문제, Python 경로 오류) | Claude Code는 **검사 없이 전송**. Windows에서는 `scripts/verify-windows.ps1`로 반드시 확인 |
+| 한국어 Windows(cp949)에서 한글 프롬프트 | UTF-8로 읽음. 디코딩할 수 없는 입력은 **차단** (이전 버전은 hook이 비정상 종료해 검사 없이 전송됐음) |
 
 ## 6. 우회 가능성과 배포 범위
 

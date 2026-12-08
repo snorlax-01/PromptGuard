@@ -22,6 +22,11 @@ PromptGuard는 사용자가 LLM CLI에 입력한 프롬프트가 외부로 나�
 6. hook 스키마가 **미검증(`verified=false`)인 어댑터(현재 codex)** 는 `docs/guide/installation.md` Step 3 검증 없이
    `--allow-unverified`로 적용하지 않는다.
 
+7. **Windows**에서 Python·git이 없으면 `docs/guide/installation.md` Step 0-W대로 **승인을 받아** winget으로 설치한다.
+   승인 없이 설치하지 않고, winget이 안 되면 다른 설치 경로를 임의로 쓰지 말고 직접 설치 링크를 안내한 뒤 멈춘다.
+   Windows는 user/project 범위만 지원하고 실기 검증 전이다. 설치 후 `scripts/verify-windows.ps1`를 실행하고,
+   FAIL이 있으면 설치 완료로 보고하지 않는다. 명령은 `bin\promptguard.cmd`로 실행한다.
+
 ## 1. 설치 요청을 받았을 때
 
 **`docs/guide/installation.md`의 "For LLM Agents"를 원문 그대로 읽고 Step 1부터 Step 6까지 순서대로 따른다.**

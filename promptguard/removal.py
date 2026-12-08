@@ -54,7 +54,14 @@ def purge(home, files):
 
 def managed_config():
     path = managed_config_path()
-    return path if os.path.exists(path) else None
+    return path if path and os.path.exists(path) else None
+
+
+def remove_hint(path):
+    from promptguard import osenv
+    if osenv.is_windows():
+        return "관리자 PowerShell에서 Remove-Item -LiteralPath '%s'" % path
+    return "sudo rm '%s'" % path
 
 
 def _listdir(path):

@@ -71,6 +71,8 @@ def walk_files(root, suffixes=(), min_size=0, path_contains=None):
 
 
 def platform_tag():
+    # Directory-name fragment of the platform package inside an npm-installed CLI.
+    # Windows packages are named e.g. "codex-win32-x64"; unverified on a real Windows install.
     return "darwin" if sys.platform == "darwin" else "linux" if sys.platform.startswith("linux") else sys.platform
 
 

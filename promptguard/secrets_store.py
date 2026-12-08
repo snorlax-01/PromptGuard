@@ -13,6 +13,8 @@ import hmac
 import json
 import os
 
+from promptguard import osenv
+
 MIN_LENGTH = 6
 
 
@@ -35,7 +37,7 @@ class SecretStore:
         if not os.path.exists(self.key_path):
             if not create:
                 return None
-            os.makedirs(self.home, mode=0o700, exist_ok=True)
+            osenv.make_private_dir(self.home)
             _write_private(self.key_path, os.urandom(32))
         with open(self.key_path, "rb") as f:
             return f.read()
@@ -50,7 +52,7 @@ class SecretStore:
             return json.load(f)
 
     def _save(self, entries):
-        os.makedirs(self.home, mode=0o700, exist_ok=True)
+        osenv.make_private_dir(self.home)
         _write_private(self.path, json.dumps(entries, ensure_ascii=False, indent=2).encode("utf-8"))
 
     def add(self, label, value):

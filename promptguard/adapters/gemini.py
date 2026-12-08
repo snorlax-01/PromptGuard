@@ -45,6 +45,8 @@ class GeminiAdapter(CliAdapter):
         if scope == "managed":
             if os.environ.get("GEMINI_CLI_SYSTEM_SETTINGS_PATH"):
                 return os.environ["GEMINI_CLI_SYSTEM_SETTINGS_PATH"]
+            if sys.platform == "win32":
+                raise ValueError("윈도우에서는 managed 범위를 지원하지 않습니다 (user/project만 가능).")
             if sys.platform == "darwin":
                 return "/Library/Application Support/GeminiCli/settings.json"
             return "/etc/gemini-cli/settings.json"

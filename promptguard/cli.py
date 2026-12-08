@@ -8,13 +8,43 @@ from promptguard import __version__
 
 
 
+PROMPT_HOOKS = ("UserPromptSubmit", "BeforeAgent")
+
+
+def _use_utf8_streams():
+    """CLIs exchange UTF-8 with hooks whatever the OS locale is (cp949 on Korean Windows)."""
+    for stream in (sys.stdout, sys.stderr):
+        try:
+            stream.reconfigure(encoding="utf-8", errors="replace")
+        except (AttributeError, ValueError):
+            pass
+
+
+def _stdin_raw():
+    """Raw bytes when stdin is a real stream; str when it was replaced (e.g. by tests)."""
+    buffer = getattr(sys.stdin, "buffer", None)
+    return buffer.read() if buffer is not None else sys.stdin.read()
+
+
+def _read_stdin():
+    raw = _stdin_raw()
+    return raw.decode("utf-8-sig") if isinstance(raw, bytes) else raw
+
+
 def _read_text(arg):
-    return sys.stdin.read() if arg in (None, "-") else arg
+    return _read_stdin() if arg in (None, "-") else arg
 
 
 def cmd_hook(args):
-    from promptguard.core.runner import run_hook
-    reply = run_hook(args.cli, args.event, sys.stdin.read(), home=args.home)
+    try:
+        from promptguard.core.runner import run_hook
+        reply = run_hook(args.cli, args.event, _stdin_raw(), home=args.home)
+    except Exception as exc:  # noqa: BLE001 — last line of defence; run_hook already fails closed
+        if args.event not in PROMPT_HOOKS:
+            return 0
+        sys.stderr.write("[PromptGuard] hook 실행 오류: %s: %s\n안전을 위해 프롬프트 전송을 차단했습니다.\n"
+                         % (type(exc).__name__, exc))
+        return 2
     if reply.stdout:
         sys.stdout.write(reply.stdout)
     if reply.stderr:
@@ -135,7 +165,7 @@ def cmd_purge(args):
             print("(설정 백업 *.bak-promptguard-* 는 유지합니다. 함께 지우려면 --backups)")
     managed = removal.managed_config()
     if managed:
-        print("조직 정책 파일은 관리자 권한으로 직접 지우세요: sudo rm '%s'" % managed)
+        print("조직 정책 파일은 관리자 권한으로 직접 지우세요: %s" % removal.remove_hint(managed))
     if files and not args.apply:
         print("dry-run입니다. 삭제하려면 --apply 를 추가하세요. 등록한 비밀값과 감사 로그는 복구할 수 없습니다.")
         return 0
@@ -161,7 +191,7 @@ def cmd_secret(args):
             print("--label 이 필요합니다.")
             return 2
         if args.stdin:
-            value = sys.stdin.readline().rstrip("\n")
+            value = (_read_stdin().splitlines() or [""])[0]
         else:
             value = getpass.getpass("등록할 비밀값 (화면에 표시되지 않음): ")
             if value != getpass.getpass("한 번 더 입력: "):
@@ -270,6 +300,7 @@ def build_parser():
 
 
 def main(argv=None):
+    _use_utf8_streams()
     args = build_parser().parse_args(argv)
     if args.home:
         args.home = os.path.abspath(os.path.expanduser(args.home))

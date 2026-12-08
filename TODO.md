@@ -41,5 +41,7 @@
 - 중앙 정책 배포와 버전 관리 (managed config 서명)
 - AuditSink: SIEM/Syslog 전송
 - Codex 어댑터 검증 (hook 지원 버전 확인 후 `verified=True`)
-- Windows 경로/쉘 지원
+- Windows 경로/쉘 지원 — **부분 완료**: hook 명령 인용(cmd·Git Bash), UTF-8 입출력(cp949), managed 미지원 처리,
+  ACL, `bin/promptguard.cmd`, `scripts/verify-windows.ps1`. **남은 것:** 실제 Windows에서 Claude/Gemini/Codex hook 실행 셸 확인
+  (PowerShell로 실행한다면 `& ` 접두어 필요), Codex Windows 패키지의 플랫폼 디렉터리명 확인, Windows managed 경로 지원 여부 결정
 - 대화형 검토 UI (현재는 차단 메시지 후 재입력)

@@ -13,6 +13,9 @@ PromptGuard를 설치·설정해줘.
 curl -fsSL https://raw.githubusercontent.com/snorlax-01/PromptGuard/main/docs/guide/installation.md
 ```
 
+Windows PowerShell에서는 `curl`이 다른 명령의 별칭이라 위 명령이 실패합니다. 프롬프트 안의 `curl`을 `curl.exe`로 바꿔 붙여넣으세요.
+Python·git이 없어도 됩니다. 에이전트가 확인하고, 승인을 받아 설치를 진행합니다.
+
 직접 설치하려면 README의 "설치 (직접)"을 보세요. 사람이 하면 범위·백업·검증 단계를 빠뜨리기 쉬우므로 에이전트에게 맡기길 권합니다.
 
 ---
@@ -24,6 +27,61 @@ curl -fsSL https://raw.githubusercontent.com/snorlax-01/PromptGuard/main/docs/gu
 
 PromptGuard는 Claude Code / Gemini CLI / Codex의 prehook에서 개인정보·등록 비밀값이 든 프롬프트를 모델 호출 전에 차단하는
 프레임워크다. 아래 단계를 **순서대로** 수행한다. 사용자의 승인 없이 설정 파일을 바꾸지 않는다.
+
+### Step 0-W: Windows 사전 준비 (Windows에서만, Step 0보다 먼저)
+
+Windows에는 Python과 git이 기본으로 없다. 없으면 **사용자 승인을 받아** 설치를 진행한다. 승인 없이 설치하지 않는다.
+
+**1) 확인** (PowerShell)
+
+```powershell
+function Find-Python {
+  foreach ($c in @(@('py', '-3'), @('python'), @('python3'))) {
+    $cmd = Get-Command $c[0] -ErrorAction SilentlyContinue
+    if (-not $cmd -or $cmd.Source -match '\\WindowsApps\\') { continue }   # Store 별칭 스텁은 '없음'으로 본다
+    $a = @($c | Select-Object -Skip 1)
+    $out = & $c[0] @a -c "import sys; print(sys.version_info >= (3, 9)); print(sys.executable)" 2>$null
+    if ($LASTEXITCODE -eq 0 -and $out -and $out[0] -eq 'True' -and $out[1] -notmatch '\\WindowsApps\\') { return $out[1] }
+  }
+  return $null
+}
+"python: " + (Find-Python)
+"git:    " + ((Get-Command git -ErrorAction SilentlyContinue).Source)
+"winget: " + ((Get-Command winget -ErrorAction SilentlyContinue).Source)
+```
+
+- `python:`이 비어 있으면 Python 3.9+가 없는 것이다. `python3`를 실행하면 Microsoft Store가 열리는 PC가 있는데, 이것도 **없음**이다.
+- `WindowsApps` 경로의 Python(Store 설치본 포함)은 hook에서 실패할 수 있어 쓰지 않는다. 실패한 hook은 Claude Code에서 **검사 없는 전송**이 된다.
+
+**2) 없으면 사용자에게 묻기** (AskUserQuestion, 하나로 묶어서)
+
+"PromptGuard 실행에 필요한 프로그램이 없습니다: <Python 3.9+ / git>. winget으로 설치할까요?"
+
+| 답 | 동작 |
+|---|---|
+| 설치 (권장) | 아래 3) |
+| 직접 설치하겠다 | python.org/downloads (설치 화면에서 "Add python.exe to PATH" 체크), git-scm.com 링크를 안내하고 **중단**. 설치 후 새 터미널에서 다시 요청하라고 알린다 |
+| 취소 | 중단 |
+
+**3) 설치** (승인 후. 사용자에게 무엇을 실행하는지 먼저 보여준다)
+
+```powershell
+# Python: 사용자 범위 설치라 관리자 권한이 필요 없다
+winget install -e --id Python.Python.3.12 --scope user --accept-package-agreements --accept-source-agreements
+# git: 시스템 설치라 UAC(관리자 확인) 창이 뜰 수 있다고 미리 알린다
+winget install -e --id Git.Git --accept-package-agreements --accept-source-agreements
+
+# 이 셸은 설치 전 PATH를 갖고 있으므로 새로 읽는다
+$env:Path = [Environment]::GetEnvironmentVariable('Path', 'Machine') + ';' + [Environment]::GetEnvironmentVariable('Path', 'User')
+Find-Python; git --version     # 다시 확인
+```
+
+- `winget`이 없거나 회사 정책으로 실패하면, 출력 그대로 보고하고 "직접 설치" 안내로 바꾼다. 다른 설치 경로(스크립트 다운로드 등)를 임의로 쓰지 않는다.
+- 다시 확인해도 `python:`이 비어 있으면 "Windows 설정 → 앱 → 고급 앱 설정 → 앱 실행 별칭"에서 `python.exe`/`python3.exe` 별칭을 끄라고 안내하고
+  새 터미널에서 다시 확인한다. 그래도 없으면 중단하고 보고한다.
+- 이후 Step 1~5의 모든 Python 실행은 `Find-Python`이 돌려준 경로 또는 `$PG`(`bin\promptguard.cmd`)로 한다.
+  hook에는 **설치를 실행한 Python의 절대경로**가 들어가므로, 사용자의 CLI를 다시 시작하지 않아도 hook은 동작한다.
+- Python을 나중에 지우거나 버전을 바꿔 경로가 달라지면 hook이 깨진다. Step 6에서 "Python을 바꾸면 `install --apply`를 다시 실행"이라고 알린다.
 
 ### Step 0: 저장소 받기
 
@@ -44,6 +102,22 @@ fi
 - 이후 모든 명령은 `~/PromptGuard/bin/promptguard`로 실행한다.
 - **`~/PromptGuard/AGENTS.md`의 "0. 절대 규칙"을 원문 그대로 읽고 끝까지 지킨다.** (실제 개인정보·비밀값 금지,
   비밀값 원문을 받지 않음, dry-run → 승인 → `--apply`, managed는 별도 승인, 보안 수준을 낮추는 변경은 영향 설명 후 확인)
+
+#### Windows (PowerShell)
+
+Windows에서는 아래 명령을 쓰고, 이후 단계의 `~/PromptGuard/bin/promptguard`를 `$HOME\PromptGuard\bin\promptguard.cmd`로 바꿔 읽는다.
+
+```powershell
+$START_DIR = (Get-Location).Path
+if (Test-Path "$HOME\PromptGuard\.git") { git -C "$HOME\PromptGuard" pull --ff-only }
+else { git clone https://github.com/snorlax-01/PromptGuard.git "$HOME\PromptGuard" }
+$PG = "$HOME\PromptGuard\bin\promptguard.cmd"
+```
+
+- Windows는 **user / project 범위만** 지원한다. Q2에서 "조직 강제"는 선택지에서 뺀다.
+- Python·git은 Step 0-W에서 준비한다. `doctor`가 WindowsApps(Microsoft Store) Python 경고를 내면 Step 0-W 3)의 별칭 안내로 돌아간다.
+- 저장소·Python 경로에 `%`, `!`, `"` 가 있으면 설치가 거부된다 (cmd가 이 문자를 해석하기 때문).
+- Windows 지원은 **실기 검증 전**이다. Step 5에서 반드시 `scripts/verify-windows.ps1`를 실행한다.
 
 ### Step 1: 전제 조건과 진단
 
@@ -135,6 +209,9 @@ claude -p "파이썬 피보나치 함수 써줘"                        # → �
 $PG audit -n 5                                 # 차단 기록 (마스킹된 값만)
 ```
 
+- **Windows:** 위 대신 `powershell -ExecutionPolicy Bypass -File "$HOME\PromptGuard\scripts\verify-windows.ps1"`를
+  `$START_DIR`에서 실행한다. hook 명령을 cmd / PowerShell / Git Bash로 각각 실행하고, 실제 CLI 호출 뒤 감사 로그로 차단 여부를 판정한다.
+  FAIL이 하나라도 있으면 "설치 완료"라고 보고하지 않는다 (hook이 실행되지 않으면 Claude Code는 프롬프트를 검사 없이 보낸다).
 - Gemini는 `gemini -p`가 OAuth 로그인 단계에서 멈출 수 있다. 사용자에게 대화형 `gemini`에서 같은 문장을 입력해 보라고 안내한다.
 - Q4에서 비밀값을 등록했다면 사용자가 그 값을 넣어 입력해 `SECRET` 차단을 확인하게 한다. 에이전트는 값을 입력하지 않는다.
 - 실패하면 출력 그대로 보고하고 원인을 찾는다. 통과한 척하지 않는다.
@@ -146,4 +223,5 @@ $PG audit -n 5                                 # 차단 기록 (마스킹된 값
 2. 적용한 정책 (차단 / 승인 전송 허용, 등록 비밀값 개수)
 3. 검증 결과 (통과·실패, 남은 확인: Gemini 대화형, Codex 미검증 등)
 4. `~/PromptGuard/docs/BLOCKING.md`의 §1·§4를 근거로 **무엇이 막히고 무엇은 막히지 않는지** (특히: 첨부 파일·도구 결과·MCP는 검사하지 않음)
-5. 제거 방법: `~/PromptGuard/bin/promptguard uninstall --cli all --scope all --apply` (완전 삭제는 `AGENTS.md`의 "2. 삭제")
+5. (Windows) 설치에 쓴 Python 경로. 이 Python을 지우거나 바꾸면 hook이 깨지므로 `install --apply`를 다시 실행해야 한다
+6. 제거 방법: `~/PromptGuard/bin/promptguard uninstall --cli all --scope all --apply` (완전 삭제는 `AGENTS.md`의 "2. 삭제")

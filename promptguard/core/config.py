@@ -20,6 +20,8 @@ def default_home():
 def managed_config_path():
     if os.environ.get("PROMPTGUARD_MANAGED_CONFIG"):
         return os.environ["PROMPTGUARD_MANAGED_CONFIG"]
+    if sys.platform == "win32":
+        return None     # managed scope is not supported on Windows
     if sys.platform == "darwin":
         return "/Library/Application Support/PromptGuard/config.json"
     return "/etc/promptguard/config.json"
@@ -47,7 +49,7 @@ def load_config(home=None):
               ("managed", managed_config_path())]
     config, sources = {}, []
     for name, path in layers:
-        if os.path.isfile(path):
+        if path and os.path.isfile(path):
             config = deep_merge(config, _read(path))
             sources.append({"layer": name, "path": path})
     config["_sources"] = sources

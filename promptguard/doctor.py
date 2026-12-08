@@ -2,7 +2,7 @@
 import os
 import sys
 
-from promptguard import __version__, installer
+from promptguard import __version__, installer, osenv
 from promptguard.core.runner import build
 from promptguard.secrets_store import SecretStore
 
@@ -27,8 +27,17 @@ def report(home_dir, project_dir, promptguard_home=None):
     out["plugins"] = {kind: registry.names(kind) for kind in registry.KINDS}
     store = SecretStore(ctx.home)
     out["secrets"] = [{"label": e["label"], "length": e["length"]} for e in store.entries()]
-    if os.path.exists(store.path) and os.stat(store.path).st_mode & 0o077:
+    if osenv.is_windows():
+        if os.path.isdir(ctx.home):
+            problem = osenv.windows_acl_problem(ctx.home)
+            if problem:
+                out["problems"].append(problem + " (icacls로 현재 사용자만 접근하게 바꾸세요.)")
+    elif os.path.exists(store.path) and os.stat(store.path).st_mode & 0o077:
         out["problems"].append("%s 권한이 너무 넓습니다 (chmod 600 필요)." % store.path)
+    if osenv.is_windows():
+        warning = installer.windows_python_warning(sys.executable)
+        if warning:
+            out["problems"].append(warning)
 
     for name in registry.names("adapter"):
         adapter = registry.get("adapter", name)()

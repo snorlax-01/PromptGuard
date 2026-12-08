@@ -21,9 +21,13 @@ def build(home=None, config=None):
 
 
 def run_hook(cli, hook, stdin_text, home=None) -> HookReply:
+    """stdin_text may be bytes (raw hook stdin). It is decoded here, inside the fail-closed
+    guard, because CLIs send UTF-8 regardless of the OS locale (e.g. cp949 on Korean Windows)."""
     adapter = None
     fail_mode = "closed"
     try:
+        if isinstance(stdin_text, bytes):
+            stdin_text = stdin_text.decode("utf-8-sig")
         config = load_config(home or default_home())
         fail_mode = config.get("fail_mode", "closed")
         ctx, registry, pipeline = build(home, config)

@@ -3,6 +3,8 @@ import datetime
 import json
 import os
 
+from promptguard import osenv
+
 from promptguard.core.interfaces import AuditSink
 
 
@@ -15,7 +17,7 @@ class JsonlSink(AuditSink):
 
     def record(self, event, decision):
         path = self._path()
-        os.makedirs(os.path.dirname(path), mode=0o700, exist_ok=True)
+        osenv.make_private_dir(os.path.dirname(path))
         entry = {
             "ts": datetime.datetime.now().isoformat(timespec="seconds"),
             "cli": event.cli, "hook": event.hook, "direction": event.direction,

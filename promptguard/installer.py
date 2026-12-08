@@ -12,18 +12,44 @@ import shlex
 import shutil
 import sys
 
+from promptguard import osenv
 from promptguard.core.config import REPO_ROOT
 
 HOOK_SUBCOMMAND = "hook"
 ENTRY = os.path.join(REPO_ROOT, "bin", "promptguard")
 
 
+# cmd.exe expands %VAR% and (with delayed expansion) !VAR! even inside double quotes,
+# and a double quote cannot be escaped portably across cmd and bash.
+_WINDOWS_UNSAFE = ('"', "%", "!")
+
+
+def _windows_quote(path):
+    """Double quotes + forward slashes: runs unchanged under cmd.exe and Git Bash."""
+    bad = [c for c in _WINDOWS_UNSAFE if c in path]
+    if bad:
+        raise ValueError("경로에 hook 명령으로 안전하게 쓸 수 없는 문자(%s)가 있습니다: %s\n"
+                         "PromptGuard 저장소·Python·--home 을 이 문자가 없는 경로로 옮기세요." % (" ".join(bad), path))
+    return '"%s"' % path.replace("\\", "/")
+
+
+def windows_python_warning(executable):
+    """Python under WindowsApps is either the Store 'python3' alias stub or a Store install
+    reached through an app-execution alias. Both may fail when a CLI runs the hook, and a
+    failing hook lets prompts through, so the install result carries a warning."""
+    if osenv.is_windows() and "\\windowsapps\\" in executable.lower().replace("/", "\\"):
+        return ("현재 Python(%s)은 WindowsApps 경로입니다. CLI가 hook을 실행할 때 동작하지 않을 수 있어 "
+                "python.org 설치본을 권장합니다. 설치 후 scripts/verify-windows.ps1 로 반드시 확인하세요." % executable)
+    return None
+
+
 def hook_command(cli, home=None):
-    parts = [sys.executable, ENTRY]
-    if home:
-        parts += ["--home", home]
-    parts += [HOOK_SUBCOMMAND, cli]
-    prefix = " ".join(shlex.quote(p) for p in parts)
+    paths = [sys.executable, ENTRY] + (["--home", home] if home else [])
+    if osenv.is_windows():
+        quoted = [p if p == "--home" else _windows_quote(p) for p in paths]
+    else:
+        quoted = [shlex.quote(p) for p in paths]
+    prefix = " ".join(quoted + [HOOK_SUBCOMMAND, cli])
     return lambda event: "%s %s" % (prefix, event)
 
 
@@ -96,6 +122,9 @@ def write(path, content):
 
 def install(adapter, scope, home, project_dir, promptguard_home=None, apply=False):
     spec = adapter.install_spec(scope, hook_command(adapter.name, promptguard_home), home, project_dir)
+    warning = windows_python_warning(sys.executable)
+    if warning:
+        spec.notes.append(warning)
     new_settings = merged(_load(spec.path), spec)
     return _finish(spec.path, new_settings, apply, spec)
 
@@ -134,6 +163,7 @@ def _finish(path, new_settings, apply, spec):
         try:
             result["backup"] = write(path, after)
         except PermissionError:
-            raise PermissionError("%s 에 쓸 권한이 없습니다. managed 범위는 관리자 권한(sudo)으로 실행하세요." % path)
+            raise PermissionError("%s 에 쓸 권한이 없습니다. managed 범위는 %s으로 실행하세요."
+                                  % (path, osenv.admin_hint()))
         result["applied"] = True
     return result

@@ -1,5 +1,6 @@
 import json
 import os
+import shlex
 import unittest
 
 from promptguard import installer
@@ -80,8 +81,10 @@ class InstallerTest(unittest.TestCase):
 
     def test_command_uses_absolute_interpreter_and_entry(self):
         command = installer.hook_command("claude")("UserPromptSubmit")
-        self.assertIn(installer.ENTRY, command.replace("'", ""))
-        self.assertTrue(os.path.isabs(command.split()[0].strip("'")))
+        # POSIX: shell-quoted. Windows: double quotes and forward slashes, also valid for shlex.
+        interpreter, entry = shlex.split(command)[:2]
+        self.assertTrue(os.path.isabs(interpreter))
+        self.assertEqual(os.path.normpath(entry), os.path.normpath(installer.ENTRY))
 
 
 class WalkFilesTest(unittest.TestCase):

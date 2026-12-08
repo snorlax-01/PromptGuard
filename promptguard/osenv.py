@@ -29,12 +29,33 @@ def restrict_windows_acl(path):
     user = os.environ.get("USERNAME")
     if not user:
         return False
+    grant = "%s:(OI)(CI)F" % user if os.path.isdir(path) else "%s:F" % user
     try:
-        out = subprocess.run(["icacls", path, "/inheritance:r", "/grant:r", "%s:(OI)(CI)F" % user],
-                             capture_output=True, text=True, timeout=20)
+        out = subprocess.run(["icacls", path, "/inheritance:r", "/grant:r", grant],
+                             capture_output=True, text=True, errors="replace", timeout=20)
         return out.returncode == 0
     except (OSError, subprocess.SubprocessError):
         return False
+
+
+def open_private(path, flags=os.O_WRONLY | os.O_CREAT | os.O_TRUNC):
+    """Open `path` for writing so that only the current user can read it; returns an fd.
+
+    POSIX: mode 0600. Windows ignores mode bits, so the file is first created empty, its ACL
+    restricted to the current user (inheritance removed), and only then reopened for the
+    content: secret material never sits in a file with inherited permissions. If the ACL
+    cannot be set the empty file is removed and PermissionError is raised."""
+    flags |= getattr(os, "O_BINARY", 0)
+    if is_windows():
+        os.close(os.open(path, os.O_WRONLY | os.O_CREAT | os.O_TRUNC | getattr(os, "O_BINARY", 0), 0o600))
+        if not restrict_windows_acl(path):
+            os.remove(path)
+            raise PermissionError("%s 를 현재 사용자 전용(ACL)으로 만들지 못했습니다. "
+                                  "icacls 와 USERNAME 환경 변수를 확인하세요." % path)
+        return os.open(path, flags, 0o600)
+    fd = os.open(path, flags, 0o600)
+    os.fchmod(fd, 0o600)
+    return fd
 
 
 # Accounts that may legitimately appear on a private directory's ACL on Windows.
@@ -46,7 +67,7 @@ def windows_acl_problem(path):
     Administrators) can access `path`, None if fine, or a note if it cannot be checked."""
     user = os.environ.get("USERNAME", "")
     try:
-        out = subprocess.run(["icacls", path], capture_output=True, text=True, timeout=20)
+        out = subprocess.run(["icacls", path], capture_output=True, text=True, errors="replace", timeout=20)
     except (OSError, subprocess.SubprocessError) as exc:
         return "%s 권한을 확인하지 못했습니다 (icacls: %s)." % (path, exc)
     others = []

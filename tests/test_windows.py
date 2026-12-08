@@ -178,3 +178,33 @@ class EncodingTest(unittest.TestCase):
 
 if __name__ == "__main__":
     unittest.main()
+
+
+class WindowsSecretFileTest(unittest.TestCase):
+    """secret.key / secrets.json get a user-only ACL before any content is written."""
+
+    def setUp(self):
+        self.tmp = TempHome()
+
+    def tearDown(self):
+        self.tmp.cleanup()
+
+    def test_acl_restricted_while_file_is_empty(self):
+        from promptguard.secrets_store import SecretStore
+        sizes = []
+
+        def fake_restrict(path):
+            sizes.append((os.path.basename(path), os.path.getsize(path)))
+            return True
+
+        with on_windows(), mock.patch.object(osenv, "restrict_windows_acl", side_effect=fake_restrict):
+            SecretStore(self.tmp.path).add("t", "Synthetic-Secret-1")
+        self.assertIn(("secret.key.tmp", 0), sizes)
+        self.assertIn(("secrets.json.tmp", 0), sizes)
+
+    def test_registration_fails_when_acl_cannot_be_set(self):
+        from promptguard.secrets_store import SecretStore
+        with on_windows(), mock.patch.object(osenv, "restrict_windows_acl", return_value=False):
+            with self.assertRaises(PermissionError):
+                SecretStore(self.tmp.path).add("t", "Synthetic-Secret-1")
+        self.assertEqual([n for n in os.listdir(self.tmp.path) if n.startswith("secret")], [])

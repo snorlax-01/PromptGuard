@@ -29,10 +29,11 @@ def report(home_dir, project_dir, promptguard_home=None):
     store = SecretStore(ctx.home)
     out["secrets"] = [{"label": e["label"], "length": e["length"]} for e in store.entries()]
     if osenv.is_windows():
-        if os.path.isdir(ctx.home):
-            problem = osenv.windows_acl_problem(ctx.home)
-            if problem:
-                out["problems"].append(problem + " (icacls로 현재 사용자만 접근하게 바꾸세요.)")
+        for path in (ctx.home, store.key_path, store.path):
+            if os.path.exists(path):
+                problem = osenv.windows_acl_problem(path)
+                if problem:
+                    out["problems"].append(problem + " (icacls로 현재 사용자만 접근하게 바꾸세요.)")
     elif os.path.exists(store.path) and os.stat(store.path).st_mode & 0o077:
         out["problems"].append("%s 권한이 너무 넓습니다 (chmod 600 필요)." % store.path)
     if osenv.is_windows():

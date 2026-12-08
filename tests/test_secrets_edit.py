@@ -113,7 +113,8 @@ class NoTtyTest(unittest.TestCase):
         home = TempHome()
         try:
             proc = subprocess.run([sys.executable, ENTRY, "--home", home.path, "secret", "edit"],
-                                  input="", capture_output=True, text=True, timeout=30)
+                                  input="", capture_output=True, encoding="utf-8", errors="replace",
+                                  timeout=30)   # the CLI writes UTF-8 whatever the locale (cp949)
             self.assertEqual(proc.returncode, 2)
             self.assertIn("별도 터미널", proc.stdout)
         finally:

@@ -195,7 +195,7 @@ class SelftestPluginTest(unittest.TestCase):
                 mock.patch.object(ut.defaultTestLoader, "discover", return_value=ut.TestSuite()), \
                 contextlib.redirect_stderr(io.StringIO()):
             main(["--home", "/tmp/pg-selected", "selftest"])
-            self.assertEqual(os.environ["PROMPTGUARD_SELFTEST_HOME"], "/tmp/pg-selected")
+            self.assertEqual(os.environ["PROMPTGUARD_SELFTEST_HOME"], os.path.abspath("/tmp/pg-selected"))
 
 
 class CustomAdapterFailClosedTest(unittest.TestCase):

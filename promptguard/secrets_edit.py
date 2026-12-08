@@ -14,6 +14,7 @@ import shutil
 import subprocess
 import tempfile
 
+from promptguard import osenv
 from promptguard.secrets_store import MIN_LENGTH
 
 MASK = "********"
@@ -112,13 +113,14 @@ def edit(store, run=subprocess.call, ask=input, out=print):
     """Interactive loop. Returns a process exit code."""
     entries = store.entries()
     workdir = tempfile.mkdtemp(prefix="promptguard-secrets-")   # mode 0700
+    if osenv.is_windows():
+        osenv.restrict_windows_acl(workdir)    # best effort; the file itself is checked below
     path = os.path.join(workdir, "secrets.txt")
     try:
         original = render(entries)
         content = original
         while True:
-            fd = os.open(path, os.O_WRONLY | os.O_CREAT | os.O_TRUNC, 0o600)
-            with os.fdopen(fd, "w", encoding="utf-8") as f:
+            with os.fdopen(osenv.open_private(path), "w", encoding="utf-8") as f:
                 f.write(content)
             if run(editor_command(path)) != 0:
                 out("편집기가 오류로 끝났습니다. 아무것도 바꾸지 않았습니다.")

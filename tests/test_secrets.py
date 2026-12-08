@@ -2,6 +2,7 @@ import os
 import stat
 import unittest
 
+from promptguard import osenv
 from promptguard.secrets_store import SecretStore
 from tests.detectors_util import pipeline_for
 import json
@@ -27,8 +28,11 @@ class SecretStoreTest(unittest.TestCase):
 
     def test_files_are_private(self):
         for name in ("secret.key", "secrets.json"):
-            mode = stat.S_IMODE(os.stat(os.path.join(self.home.path, name)).st_mode)
-            self.assertEqual(mode, 0o600, name)
+            path = os.path.join(self.home.path, name)
+            if osenv.is_windows():   # mode bits mean nothing there: check the ACL instead
+                self.assertIsNone(osenv.windows_acl_problem(path), name)
+            else:
+                self.assertEqual(stat.S_IMODE(os.stat(path).st_mode), 0o600, name)
 
     def test_detects_inside_text(self):
         found = list(self.store.find("비번은 %s 이고 끝" % SECRET))
